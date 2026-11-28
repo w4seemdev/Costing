@@ -1,0 +1,22 @@
+autostamp-project marker
+========================
+stamped_at       : 2026-11-27T15:25:59.789Z
+template_version : 1.0.0
+detected_stack   : ts (TypeScript)
+
+Files created by the hook (pre-existing files were never touched):
+  - .editorconfig
+  - .gitattributes
+  - .vscode/settings.json
+  - .vscode/extensions.json
+
+What this was: the Claude Code SessionStart hook autostamp-project.mjs seeded
+baseline editor/repo config the first time Claude Code opened this project.
+
+Disable for THIS project : create a file named .no-autostamp in the project root.
+                           (This marker file alone already prevents any re-run.)
+Disable for ONE session  : set NO_AUTOSTAMP=1 in the environment.
+Disable GLOBALLY         : remove the SessionStart entry that runs
+                           autostamp-project.mjs from ~/.claude/settings.json.
+
+Re-run: delete this marker file and start a new Claude Code session.

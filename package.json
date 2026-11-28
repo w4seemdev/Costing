@@ -1,0 +1,23 @@
+{
+  "name": "costing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure standard/actual production-cost engine for concrete pavers and kerbs.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:golden": "vitest run tests/golden",
+    "coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "export:fixtures": "python tools/export_fixtures.py --src \"path/to/Mix.xlsx\" --out fixtures/mix.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0"
+  }
+}

@@ -1,0 +1,20 @@
+node_modules/
+coverage/
+dist/
+
+# Company data never goes into git
+fixtures/
+data/
+pglite-data/
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+
+# Secrets
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
