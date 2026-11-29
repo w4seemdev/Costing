@@ -1,4 +1,4 @@
-// Parity with the real workbook. Reads the gitignored fixtures/ and is skipped without them.
+// Parity with the real workbook. Reads the gitignored fixtures/; fails without them unless SKIP_GOLDEN=1.
 // Logs and assertions carry only absolute differences and sheet names, never workbook values.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
@@ -11,7 +11,8 @@ const TOLERANCE_SAR = 0.01;
 const ANCHOR_TOLERANCE_SAR = 1e-9;
 const SHEET_COUNT = 71;
 
-const skipped = Boolean(process.env.SKIP_GOLDEN) || !existsSync(FIXTURE);
+const skipRequested = process.env.SKIP_GOLDEN === '1';
+const skipped = skipRequested || !existsSync(FIXTURE);
 
 const readJson = (url: URL): unknown => JSON.parse(readFileSync(url, 'utf8'));
 const loadProducts = (): MixProduct[] => parseMixFixture(readJson(FIXTURE)).products;
@@ -30,6 +31,10 @@ function computeCells(product: MixProduct): Record<GoldenCell, number> {
     I94: result.margin.toNumber(),
   };
 }
+
+test.skipIf(skipRequested)('the exported fixture is present', () => {
+  expect(existsSync(FIXTURE), 'fixtures/mix.json is missing: run tools/export_fixtures.py first, or set SKIP_GOLDEN=1').toBe(true);
+});
 
 describe.skipIf(skipped)('golden: Mix.xlsx parity', () => {
   test(`covers all ${SHEET_COUNT} product sheets`, () => {
