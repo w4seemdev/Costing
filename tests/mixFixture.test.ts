@@ -1,7 +1,7 @@
 // Synthetic tests for the Mix.xlsx fixture adapter. Invented numbers only, no company data.
 import { describe, expect, it } from 'vitest';
 import { standardCost } from '../src/engine/standardCost';
-import { GOLDEN_CELLS, parseMixFixture, toStandardCostInput } from '../src/import/mixFixture';
+import { GOLDEN_CELLS, parseMixFixture, toStandardCostInput, unlinkedOverheadPerShift } from '../src/import/mixFixture';
 
 const SAND = { row: 31, name: 'Sand', faceKg: 10, backKg: null, pricePerKg: 0.5 };
 const RESIN = { row: 32, name: 'Resin', faceKg: null, backKg: 40, pricePerKg: 0.25 };
@@ -98,5 +98,13 @@ describe('parseMixFixture', () => {
     const run = () => parseMixFixture(data);
     expect(run).toThrow(TypeError);
     expect(run).toThrow(message);
+  });
+});
+
+describe('unlinkedOverheadPerShift', () => {
+  it('adds the two per-shift amounts the sheet records outside the cost chain', () => {
+    const product = parseMixFixture(fixture({ depreciationPerShift: 70, overheadPerShift: 30 })).products[0]!;
+
+    expect(unlinkedOverheadPerShift(product)).toBe(100);
   });
 });

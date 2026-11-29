@@ -172,3 +172,8 @@ export function toStandardCostInput(product: MixProduct): StandardCostInput {
     markupPct: product.markupPct,
   };
 }
+
+/** I71 + I72: overhead the sheet records per shift but never links into the cost chain (Phase 1b toggle). */
+export function unlinkedOverheadPerShift(product: MixProduct): number {
+  return product.depreciationPerShift + product.overheadPerShift;
+}

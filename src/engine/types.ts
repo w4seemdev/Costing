@@ -37,6 +37,18 @@ export interface StandardCostInput {
   overheadPerUnit: number;
   /** Fraction, for example 0.4 for 40%. */
   markupPct: number;
+  options?: StandardCostOptions;
+}
+
+/** Corrected-mode toggles. Leaving them out keeps exact Excel parity. */
+export interface StandardCostOptions {
+  /** Adds overheadPerShift / productionPerShift to overhead: the cost the sheet records but never links. */
+  linkOverhead?: { overheadPerShift: number };
+  /**
+   * Scales raw material cost so the recipe weighs thickness x density per m2, keeping the face/back split
+   * implied by the two yields. Every recipe row counts toward the weight. Needs master data the workbook lacks.
+   */
+  weightYield?: { thicknessMm: number; densityKgM3: number };
 }
 
 /** Every value is per unit of output, unrounded. Round only for display. */

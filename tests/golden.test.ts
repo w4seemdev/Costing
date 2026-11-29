@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { crewCostPerShift, standardCost } from '../src/engine/standardCost';
-import { GOLDEN_CELLS, parseMixFixture, toStandardCostInput, type GoldenCell, type MixProduct } from '../src/import/mixFixture';
+import { GOLDEN_CELLS, parseMixFixture, toStandardCostInput, unlinkedOverheadPerShift, type GoldenCell, type MixProduct } from '../src/import/mixFixture';
 
 const FIXTURE = new URL('../fixtures/mix.json', import.meta.url);
 const ANCHORS = new URL('../fixtures/anchors.json', import.meta.url);
@@ -55,6 +55,39 @@ describe.skipIf(skipped)('golden: Mix.xlsx parity', () => {
       const actual = computeCells(product as MixProduct);
       for (const [cell, value] of Object.entries(cells) as [GoldenCell, number][]) {
         expect(Math.abs(actual[cell] - value), `${code} ${cell} abs diff`).toBeLessThanOrEqual(ANCHOR_TOLERANCE_SAR);
+      }
+    }
+  });
+});
+
+// Corrected-mode targets are quoted to 2 decimals, so they are compared within half a halala.
+const ANCHORS_1B = new URL('../fixtures/anchors-1b.json', import.meta.url);
+const ROUNDED_TOLERANCE_SAR = 0.005;
+
+interface LinkOverheadAnchor {
+  oracleCode: string;
+  before: number;
+  after: number;
+}
+
+describe.skipIf(skipped || !existsSync(ANCHORS_1B))('golden: linked overhead (Phase 1b)', () => {
+  test('moves the anchored products to their corrected total cost', () => {
+    const { linkOverhead } = readJson(ANCHORS_1B) as { linkOverhead: LinkOverheadAnchor[] };
+    const products = loadProducts();
+    expect(linkOverhead.length).toBeGreaterThan(0);
+
+    for (const anchor of linkOverhead) {
+      const matches = products.filter((product) => product.oracleCode === anchor.oracleCode);
+      expect(matches.length, 'sheets matching the anchored Oracle code').toBeGreaterThan(0);
+
+      for (const product of matches) {
+        const input = toStandardCostInput(product);
+        const options = { linkOverhead: { overheadPerShift: unlinkedOverheadPerShift(product) } };
+        const before = standardCost(input).totalCost.toNumber();
+        const after = standardCost({ ...input, options }).totalCost.toNumber();
+        console.info(`golden 1b ${product.sheet}: abs diff before ${Math.abs(before - anchor.before).toExponential(2)}, after ${Math.abs(after - anchor.after).toExponential(2)}`);
+        expect(Math.abs(before - anchor.before), `${product.sheet} before abs diff`).toBeLessThanOrEqual(ROUNDED_TOLERANCE_SAR);
+        expect(Math.abs(after - anchor.after), `${product.sheet} after abs diff`).toBeLessThanOrEqual(ROUNDED_TOLERANCE_SAR);
       }
     }
   });

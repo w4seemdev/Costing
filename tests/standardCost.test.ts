@@ -187,3 +187,49 @@ describe('standardCost', () => {
     expect(input).toEqual(snapshot);
   });
 });
+
+describe('standardCost options (corrected mode, all off by default)', () => {
+  // baseInput weighs 10/5 + 40/20 = 4 kg per m2, and 100 mm at 80 kg/m3 weighs 8 kg per m2.
+  const DOUBLE_WEIGHT = { thicknessMm: 100, densityKgM3: 80 };
+
+  it('keeps Excel parity when the options object is empty', () => {
+    expect(asStrings(standardCost({ ...baseInput(), options: {} }))).toEqual(asStrings(standardCost(baseInput())));
+  });
+
+  it('linkOverhead adds the per-shift overhead divided by production on top of the cell value', () => {
+    const result = standardCost({ ...baseInput(), options: { linkOverhead: { overheadPerShift: 100 } } });
+
+    expect(asStrings(result)).toMatchObject({ overhead: '1.1', totalCost: '6.5', price: '9.75', margin: '3.25' });
+  });
+
+  it('weightYield scales raw material cost to the product weight, keeping the face/back split', () => {
+    const result = standardCost({ ...baseInput(), options: { weightYield: DOUBLE_WEIGHT } });
+
+    expect(asStrings(result)).toMatchObject({ rmCost: '3', rmWithWaste: '4', labor: '0.5', totalCost: '8' });
+  });
+
+  it('weightYield ignores the kg of a side that has no yield', () => {
+    // Only the face counts: 2 kg per m2 at cost 1, scaled to 8 kg per m2.
+    const result = standardCost({ ...baseInput(), backYield: null, options: { weightYield: DOUBLE_WEIGHT } });
+
+    expect(result.rmCost.toString()).toBe('4');
+  });
+
+  it.each([
+    ['negative overhead', { linkOverhead: { overheadPerShift: -1 } }, 'options.linkOverhead.overheadPerShift'],
+    ['zero thickness', { weightYield: { thicknessMm: 0, densityKgM3: 80 } }, 'options.weightYield.thicknessMm'],
+    ['NaN density', { weightYield: { thicknessMm: 100, densityKgM3: Number.NaN } }, 'options.weightYield.densityKgM3'],
+  ])('rejects %s', (_name, options, message) => {
+    const run = () => standardCost({ ...baseInput(), options });
+
+    expect(run).toThrow(RangeError);
+    expect(run).toThrow(message);
+  });
+
+  it('refuses weightYield when no side has a recipe weight to scale', () => {
+    const run = () => standardCost({ ...baseInput(), faceYield: null, backYield: null, options: { weightYield: DOUBLE_WEIGHT } });
+
+    expect(run).toThrow(RangeError);
+    expect(run).toThrow('options.weightYield');
+  });
+});
