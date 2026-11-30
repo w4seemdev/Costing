@@ -63,3 +63,54 @@ export interface StandardCostResult {
   price: Decimal;
   margin: Decimal;
 }
+
+export interface PricePoint {
+  material: string;
+  validFrom: string;
+  validTo: string | null;
+  pricePerKg: number;
+}
+
+export interface ActualMaterialLine {
+  material: string;
+  kg: number;
+  comment?: string;
+}
+
+export type ScrapUnit = 'plate' | 'm2';
+
+export interface ScrapLine {
+  qty: number;
+  unit: ScrapUnit | null;
+  reason: string;
+}
+
+export interface DailyReport {
+  id: string;
+  date: string;
+  status: 'draft' | 'submitted' | 'approved';
+  plates: number;
+  areaPerPlateM2: number;
+  dayTotalPlates: number;
+  materials: ActualMaterialLine[];
+  scrap: ScrapLine[];
+  downtimeMin: number;
+  shiftMin: number;
+  notes: string;
+  declaredAreaM2?: number;
+  declaredMaterialKgTotal?: number;
+  reverses?: string;
+}
+
+export interface ShiftCosts {
+  crewPerShift: number;
+  overheadPerShift: number;
+  packagingPerM2: number;
+}
+
+export interface MaterialMapping {
+  /** Zero-based index in the recipe array. */
+  recipeRow: number;
+  materials: readonly string[];
+  kind: 'cement' | 'other';
+}
