@@ -12,3 +12,9 @@ export function priceOn(prices: readonly PricePoint[], material: string, date: s
   }
   return latest?.pricePerKg ?? null;
 }
+
+export function requirePriceOn(prices: readonly PricePoint[], material: string, date: string, path: string): number {
+  const price = priceOn(prices, material, date);
+  need(price !== null, path, 'priced on report date');
+  return price;
+}

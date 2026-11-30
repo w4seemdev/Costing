@@ -1,7 +1,7 @@
 import type Decimal from 'decimal.js';
 import { need } from './guard';
 import { dec, sum } from './money';
-import { priceOn } from './prices';
+import { requirePriceOn } from './prices';
 import type { DailyReport, PricePoint, ScrapLine, ShiftCosts } from './types';
 
 interface CostBreakdown {
@@ -42,11 +42,8 @@ export function actualCost(report: Readonly<DailyReport>, prices: readonly Price
   need(goodAreaM2.isFinite() && goodAreaM2.gt(0), 'goodAreaM2', 'a finite number > 0');
 
   const share = dec(plates).div(dayTotalPlates);
-  const material = sum(report.materials.map(({ material, kg }, i) => {
-    const price = priceOn(prices, material, report.date);
-    need(price !== null, `materials[${i}].material`, 'priced on report date');
-    return dec(kg).times(price);
-  }));
+  const material = sum(report.materials.map(({ material, kg }, i) =>
+    dec(kg).times(requirePriceOn(prices, material, report.date, `materials[${i}].material`))));
   const labor = dec(costs.crewPerShift).times(share);
   const overhead = dec(costs.overheadPerShift).times(share);
   const packaging = dec(costs.packagingPerM2).times(goodAreaM2);
