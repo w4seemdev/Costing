@@ -9,6 +9,9 @@
     "test:golden": "vitest run tests/golden",
     "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
+    "demo": "vite demo",
+    "demo:build": "vite build demo",
+    "typecheck:demo": "tsc -p demo",
     "export:fixtures": "python tools/export_fixtures.py --src \"path/to/Mix.xlsx\" --out fixtures/mix.json"
   },
   "devDependencies": {
