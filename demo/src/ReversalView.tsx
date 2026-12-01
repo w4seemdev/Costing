@@ -1,7 +1,7 @@
 import type { DailyReport } from '../../src/engine/types';
 import { quantity } from './format';
 import { Icon } from './Icon';
-import { Badge, Card, DataTable } from './ui';
+import { Badge, Button, Card, DataTable } from './ui';
 
 function ReversalQuantities({ report }: { report: DailyReport }) {
   const quantities = [
@@ -47,12 +47,15 @@ function ReversalLines({ report }: { report: DailyReport }) {
   );
 }
 
-export function ReversalView({ report, onBack }: { report: DailyReport; onBack: () => void }) {
+export function ReversalView({ report, onBack, onReset }: { report: DailyReport; onBack: () => void; onReset: () => void }) {
   return (
     <Card className="reversal-record">
       <div className="report-heading">
         <h2>Reversal entry <bdi>{report.id}</bdi></h2>
-        <Badge tone="info">Read-only draft</Badge>
+        <div className="report-heading-actions">
+          <Badge tone="info">Read-only draft</Badge>
+          <Button variant="secondary" onClick={onReset}>Reset example</Button>
+        </div>
       </div>
       <p><bdi>{report.date}</bdi></p>
       <a className="reversal-link" href="#original-report" onClick={(event) => {

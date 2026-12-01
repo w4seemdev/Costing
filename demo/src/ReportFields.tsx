@@ -123,7 +123,7 @@ function MaterialFields({ report, setReport, disabled, issues }: FieldGroupProps
             <input dir="auto" value={material} onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />
           </Field>
           <NumberField label="Quantity (kg)" value={kg} onChange={(value) => updateMaterial(index, { kg: value })} />
-          <Field label="Comment">
+          <Field label="Comment" className="field-wide">
             <input dir="auto" value={comment ?? ''} onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />
           </Field>
         </div>
@@ -157,7 +157,7 @@ function ScrapFields({ report, setReport, disabled, issues }: FieldGroupProps) {
               <option value="m2">m²</option>
             </select>
           </Field>
-          <Field label="Scrap reason">
+          <Field label="Scrap reason" className="field-wide">
             <input dir="auto" value={reason} onChange={(event) => updateScrap(index, { reason: event.currentTarget.value })} />
           </Field>
         </div>

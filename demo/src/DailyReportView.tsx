@@ -92,9 +92,12 @@ interface OriginalReportProps {
   headingRef: Ref<HTMLHeadingElement>;
   hasReversal: boolean;
   onReversal: () => void;
+  onReset: () => void;
 }
 
-function OriginalReport({ report, setReport, salePrice, setSalePrice, linkedOverhead, headingRef, hasReversal, onReversal }: OriginalReportProps) {
+function OriginalReport({
+  report, setReport, salePrice, setSalePrice, linkedOverhead, headingRef, hasReversal, onReversal, onReset,
+}: OriginalReportProps) {
   const analysis = analyzeReport(report, linkedOverhead);
   const { actual } = analysis;
   const margin = actual === null ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, salePrice));
@@ -109,7 +112,10 @@ function OriginalReport({ report, setReport, salePrice, setSalePrice, linkedOver
   return (
     <div className="daily-report">
       <div className="report-heading">
-        <h2 id="original-report" ref={headingRef} tabIndex={-1}><bdi>{reportProduct.label}</bdi> · <bdi>{reportProduct.code}</bdi></h2>
+        <div className="report-heading-actions">
+          <h2 id="original-report" ref={headingRef} tabIndex={-1}><bdi>{reportProduct.label}</bdi> · <bdi>{reportProduct.code}</bdi></h2>
+          <Button variant="secondary" onClick={onReset}>Reset example</Button>
+        </div>
         <ReportStatus status={report.status} />
       </div>
       <Alert>Daily report data is invented sample data, not factory data.</Alert>
@@ -134,11 +140,7 @@ function OriginalReport({ report, setReport, salePrice, setSalePrice, linkedOver
   );
 }
 
-export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean }) {
-  const [report, setReport] = useState(() => structuredClone(sampleReport));
-  const [salePrice, setSalePrice] = useState(20);
-  const [reversal, setReversal] = useState<DailyReport | null>(null);
-  const [showReversal, setShowReversal] = useState(false);
+function useReportFocus(showReversal: boolean) {
   const originalHeading = useRef<HTMLHeadingElement>(null);
   const reversalView = useRef<HTMLDivElement>(null);
   const restoreOriginalFocus = useRef(false);
@@ -152,6 +154,18 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
     }
   }, [showReversal]);
 
+  return { originalHeading, reversalView, restoreOriginalFocus };
+}
+
+const sampleSalePrice = 20;
+
+export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean }) {
+  const [report, setReport] = useState(() => structuredClone(sampleReport));
+  const [salePrice, setSalePrice] = useState(sampleSalePrice);
+  const [reversal, setReversal] = useState<DailyReport | null>(null);
+  const [showReversal, setShowReversal] = useState(false);
+  const { originalHeading, reversalView, restoreOriginalFocus } = useReportFocus(showReversal);
+
   function showReversalEntry() {
     const entry = openReportReversal(report, reversal);
     if (entry === null) return;
@@ -164,17 +178,25 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
     setShowReversal(false);
   }
 
+  function resetExample() {
+    setReport(structuredClone(sampleReport));
+    setSalePrice(sampleSalePrice);
+    setReversal(null);
+    if (showReversal) showOriginalReport();
+  }
+
   if (showReversal && reversal !== null) {
     return (
       <div className="daily-report" ref={reversalView} tabIndex={-1} role="region" aria-label="Reversal entry">
         <Alert>Daily report data is invented sample data, not factory data.</Alert>
-        <ReversalView report={reversal} onBack={showOriginalReport} />
+        <ReversalView report={reversal} onBack={showOriginalReport} onReset={resetExample} />
       </div>
     );
   }
 
   return (
     <OriginalReport report={report} setReport={setReport} salePrice={salePrice} setSalePrice={setSalePrice}
-      linkedOverhead={linkedOverhead} headingRef={originalHeading} hasReversal={reversal !== null} onReversal={showReversalEntry} />
+      linkedOverhead={linkedOverhead} headingRef={originalHeading} hasReversal={reversal !== null}
+      onReversal={showReversalEntry} onReset={resetExample} />
   );
 }
