@@ -126,6 +126,20 @@ describe('validateReport', () => {
       .toEqual(['WEIGHT_OUT_OF_RANGE']);
   });
 
+  it('skips the cement rate without a cement mapping while still checking the total weight', () => {
+    const mappings = [{ recipeRow: 1, kind: 'other', materials: ['X', 'Y'] }] as const;
+
+    expect(validateReport(report, { ...ctx, mappings, weightSpec: { expectedKgPerM2: 20 } }).map(({ code }) => code))
+      .toEqual(['WEIGHT_OUT_OF_RANGE']);
+  });
+
+  it('checks the cement rate when a cement mapping exists and the report has no cement', () => {
+    const materials = [{ material: 'Y', kg: 160 }];
+
+    expect(validateReport({ ...report, materials }, ctx).map(({ code }) => code))
+      .toEqual(['CEMENT_RATE_OUT_OF_RANGE']);
+  });
+
   it('skips rate and weight checks if there is no usable good area', () => {
     const scrap = [{ qty: 10, unit: 'plate', reason: 'cracked' }] as const;
 

@@ -124,11 +124,14 @@ function rateIssues(report: Readonly<DailyReport>, ctx: Readonly<ValidationConte
   if (!goodArea.isFinite() || goodArea.lte(0)) return [];
 
   const issues: Issue[] = [];
-  const cementNames = materialNames(ctx.mappings.filter(({ kind }) => kind === 'cement'));
-  const cementKg = sum(report.materials.filter(({ material }) => cementNames.has(material)).map(({ kg }) => dec(kg)));
-  const [min, max] = ctx.cementKgPerM2Range ?? [10, 40];
-  if (cementKg.lt(goodArea.times(min)) || cementKg.gt(goodArea.times(max))) {
-    issues.push(issue('CEMENT_RATE_OUT_OF_RANGE', 'materials'));
+  const cementMappings = ctx.mappings.filter(({ kind }) => kind === 'cement');
+  if (cementMappings.length > 0) {
+    const cementNames = materialNames(cementMappings);
+    const cementKg = sum(report.materials.filter(({ material }) => cementNames.has(material)).map(({ kg }) => dec(kg)));
+    const [min, max] = ctx.cementKgPerM2Range ?? [10, 40];
+    if (cementKg.lt(goodArea.times(min)) || cementKg.gt(goodArea.times(max))) {
+      issues.push(issue('CEMENT_RATE_OUT_OF_RANGE', 'materials'));
+    }
   }
   if (ctx.weightSpec !== undefined) {
     const expected = goodArea.times(ctx.weightSpec.expectedKgPerM2);
