@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type Ref, type SetStateAction } from 'react';
 import { actualCost, scrapAreaM2 } from '../../src/engine/actualCost';
 import { isIsoDate } from '../../src/engine/guard';
 import { dec } from '../../src/engine/money';
@@ -11,8 +11,10 @@ import { reportProduct, sampleCosts, sampleMappings, samplePrices, sampleReport 
 import { ReportFields, ReportIssueList } from './ReportFields';
 import { ReportResults } from './ReportResults';
 import { ReportStatus } from './ReportStatus';
+import { ReversalView } from './ReversalView';
 import { Alert, Button } from './ui';
 import { reportValidationState } from './reportValidation';
+import { approveReport, openReportReversal } from './reportWorkflow';
 
 function tryCalculate<T>(calculate: () => T): T | null {
   try {
@@ -81,9 +83,18 @@ function ValidationMessages({ complete, issues }: Pick<ReportAnalysis, 'complete
   );
 }
 
-export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean }) {
-  const [report, setReport] = useState(() => structuredClone(sampleReport));
-  const [salePrice, setSalePrice] = useState(20);
+interface OriginalReportProps {
+  report: DailyReport;
+  setReport: Dispatch<SetStateAction<DailyReport>>;
+  salePrice: number;
+  setSalePrice: (value: number) => void;
+  linkedOverhead: boolean;
+  headingRef: Ref<HTMLHeadingElement>;
+  hasReversal: boolean;
+  onReversal: () => void;
+}
+
+function OriginalReport({ report, setReport, salePrice, setSalePrice, linkedOverhead, headingRef, hasReversal, onReversal }: OriginalReportProps) {
   const analysis = analyzeReport(report, linkedOverhead);
   const { actual } = analysis;
   const margin = actual === null ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, salePrice));
@@ -92,13 +103,13 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canSend) setReport((current) => ({ ...current, status: 'submitted' }));
+    if (canSend) setReport((current) => canEdit(current) ? { ...current, status: 'submitted' } : current);
   }
 
   return (
     <div className="daily-report">
       <div className="report-heading">
-        <h2><bdi>{reportProduct.label}</bdi> · <bdi>{reportProduct.code}</bdi></h2>
+        <h2 id="original-report" ref={headingRef} tabIndex={-1}><bdi>{reportProduct.label}</bdi> · <bdi>{reportProduct.code}</bdi></h2>
         <ReportStatus status={report.status} />
       </div>
       <Alert>Daily report data is invented sample data, not factory data.</Alert>
@@ -108,12 +119,62 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
           <ValidationMessages complete={analysis.complete} issues={analysis.issues} />
           <ReportFields report={report} setReport={setReport} disabled={!editable} issues={analysis.issues ?? []} />
           <div className="submit-row">
-            <Button type="submit" disabled={!canSend}>Submit report</Button>
+            {editable && <Button type="submit" disabled={!canSend}>Submit report</Button>}
+            {report.status === 'submitted' && <Button onClick={() => setReport(approveReport)}>Approve report</Button>}
+            {report.status === 'approved' && (
+              <Button onClick={onReversal}>{hasReversal ? 'View reversal entry' : 'Create reversal entry'}</Button>
+            )}
             {report.status === 'submitted' && <p role="status">Report submitted for this session.</p>}
+            {report.status === 'approved' && <p role="status">Report approved for this session.</p>}
           </div>
         </form>
         <ReportResults {...analysis} margin={margin} salePrice={salePrice} setSalePrice={setSalePrice} />
       </div>
     </div>
+  );
+}
+
+export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean }) {
+  const [report, setReport] = useState(() => structuredClone(sampleReport));
+  const [salePrice, setSalePrice] = useState(20);
+  const [reversal, setReversal] = useState<DailyReport | null>(null);
+  const [showReversal, setShowReversal] = useState(false);
+  const originalHeading = useRef<HTMLHeadingElement>(null);
+  const reversalView = useRef<HTMLDivElement>(null);
+  const restoreOriginalFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (showReversal) {
+      reversalView.current?.focus();
+    } else if (restoreOriginalFocus.current) {
+      originalHeading.current?.focus();
+      restoreOriginalFocus.current = false;
+    }
+  }, [showReversal]);
+
+  function showReversalEntry() {
+    const entry = openReportReversal(report, reversal);
+    if (entry === null) return;
+    setReversal(entry);
+    setShowReversal(true);
+  }
+
+  function showOriginalReport() {
+    restoreOriginalFocus.current = true;
+    setShowReversal(false);
+  }
+
+  if (showReversal && reversal !== null) {
+    return (
+      <div className="daily-report" ref={reversalView} tabIndex={-1} role="region" aria-label="Reversal entry">
+        <Alert>Daily report data is invented sample data, not factory data.</Alert>
+        <ReversalView report={reversal} onBack={showOriginalReport} />
+      </div>
+    );
+  }
+
+  return (
+    <OriginalReport report={report} setReport={setReport} salePrice={salePrice} setSalePrice={setSalePrice}
+      linkedOverhead={linkedOverhead} headingRef={originalHeading} hasReversal={reversal !== null} onReversal={showReversalEntry} />
   );
 }

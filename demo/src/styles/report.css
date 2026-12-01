@@ -77,6 +77,22 @@
 }
 
 .section-issues li + li { margin-block-start: var(--space-1); }
+.record-quantities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3);
+}
+.record-quantities > div { padding: var(--space-3); background: var(--subtle); border-radius: var(--radius-sm); }
+.record-quantities dt { color: var(--muted); font-size: var(--text-sm); }
+.record-quantities dd { margin: var(--space-1) 0 0; font-weight: var(--weight-heavy); }
+.reversal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--accent);
+  font-weight: var(--weight-bold);
+}
+.reversal-record td[dir] { white-space: normal; min-inline-size: 8rem; overflow-wrap: anywhere; }
 .field-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
