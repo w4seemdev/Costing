@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
 import { AppShell, type CatalogSource, type Page } from './AppShell';
-import { costCatalog, type CostedProduct } from './catalog';
-import { costBreakdown } from './costLabels';
+import { costCatalog } from './catalog';
 import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
-import { money } from './format';
+import { ProductCard } from './ProductCard';
 import { StandardCosts } from './StandardCosts';
-import { Card, Field } from './ui';
+import { Card } from './ui';
 
 interface Catalog {
   products: readonly MixProduct[];
@@ -43,48 +42,6 @@ function useCatalog() {
   return catalog;
 }
 
-function ProductCard({ products, index, onSelect }: {
-  products: readonly CostedProduct[]; index: number; onSelect: (index: number) => void;
-}) {
-  const selected = products[index];
-  return (
-    <Card>
-      <div className="toolbar">
-        <div className="section-heading">
-          <h2>Product selection</h2>
-          <p>Cost breakdown in SAR per m²</p>
-        </div>
-        {selected && (
-          <Field label="Product">
-            <select value={index} onChange={(event) => onSelect(Number(event.target.value))}>
-              {products.map(({ product }, i) => (
-                <option key={i} value={i}>{`\u2068${product.label}\u2069 · \u2068${product.code}\u2069`}</option>
-              ))}
-            </select>
-          </Field>
-        )}
-      </div>
-      {selected ? <ProductDetails {...selected} /> : <p>No products are available.</p>}
-    </Card>
-  );
-}
-
-function ProductDetails({ product, cost }: CostedProduct) {
-  return (
-    <>
-      <h3><bdi>{product.label}</bdi> · <bdi>{product.code}</bdi></h3>
-      <p><bdi>{product.description}</bdi></p>
-      {cost === null ? <p className="notice notice-error">Standard cost unavailable.</p> : (
-        <dl className="cost-card-list">
-          {costBreakdown.map(([key, label]) => (
-            <div key={key}><dt>{label}</dt><dd><bdi>{money(cost[key])}</bdi></dd></div>
-          ))}
-        </dl>
-      )}
-    </>
-  );
-}
-
 export function App() {
   const [tab, setTab] = useState<Page>('dashboard');
   const [linkedOverhead, setLinkedOverhead] = useState(false);
@@ -108,7 +65,8 @@ export function App() {
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">
-        <ProductCard products={products} index={products[productIndex] ? productIndex : 0} onSelect={setProductIndex} />
+        <ProductCard products={products} index={products[productIndex] ? productIndex : 0}
+          onSelect={setProductIndex} onBack={() => setTab('standard')} />
       </section>
       <section hidden={tab !== 'daily'} data-screen="daily"><DailyReportView linkedOverhead={linkedOverhead} /></section>
     </AppShell>

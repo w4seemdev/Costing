@@ -4,6 +4,7 @@
 @import "./styles/shell.css";
 @import "./styles/charts.css";
 @import "./styles/standard.css";
+@import "./styles/product.css";
 
 .report-results {
   display: grid;
@@ -19,22 +20,6 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-
-.cost-card-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-5);
-}
-
-.cost-card-list > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
-  border-block-end: 1px solid var(--line);
-}
-
-.cost-card-list dd { margin: 0; color: var(--accent-dark); font-weight: var(--weight-bold); }
 
 .issue-list {
   display: grid;
@@ -68,6 +53,5 @@
 }
 
 @media (max-width: 35rem) {
-  .cost-card-list { grid-template-columns: minmax(0, 1fr); }
   th, td { padding-inline: var(--space-2); }
 }
