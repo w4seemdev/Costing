@@ -124,7 +124,11 @@ function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }
             <tbody>
               {products.map(({ product, cost }, index) => (
                 <tr key={index}>
-                  <th scope="row"><button type="button" onClick={() => onOpenProduct(index)}><bdi>{product.label}</bdi></button></th>
+                  <th scope="row">
+                    <button type="button" onClick={() => onOpenProduct(index)}>
+                      <bdi>{product.label}</bdi> · <bdi>{product.code}</bdi>
+                    </button>
+                  </th>
                   {cost === null
                     ? <td colSpan={breakdown.length}>Standard cost unavailable.</td>
                     : breakdown.map(([key]) => <td key={key}><bdi>{money(cost[key])}</bdi></td>)}
@@ -152,7 +156,9 @@ function ProductCard({ products, index, onSelect }: {
         {selected && (
           <label>Product
             <select value={index} onChange={(event) => onSelect(Number(event.target.value))}>
-              {products.map(({ product }, i) => <option key={i} value={i} dir="auto">{product.label}</option>)}
+              {products.map(({ product }, i) => (
+                <option key={i} value={i}>{`\u2068${product.label}\u2069 · \u2068${product.code}\u2069`}</option>
+              ))}
             </select>
           </label>
         )}
@@ -165,8 +171,8 @@ function ProductCard({ products, index, onSelect }: {
 function ProductDetails({ product, cost }: CostedProduct) {
   return (
     <>
-      <h3><bdi>{product.label}</bdi></h3>
-      <p><bdi>{product.code}</bdi> · <bdi>{product.description}</bdi></p>
+      <h3><bdi>{product.label}</bdi> · <bdi>{product.code}</bdi></h3>
+      <p><bdi>{product.description}</bdi></p>
       {cost === null ? <p className="notice notice-error">Standard cost unavailable.</p> : (
         <dl className="cost-card-list">
           {breakdown.map(([key, label]) => (
