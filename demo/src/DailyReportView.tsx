@@ -214,7 +214,7 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
   return (
     <div className="report-layout">
       <form className="panel" onSubmit={submit} noValidate>
-        <h2>Daily Report</h2>
+        <h2>Report inputs</h2>
         <Alert>Daily report data is invented sample data, not factory data.</Alert>
         <p><bdi>{reportProduct.label}</bdi></p>
         <ReportFields report={report} setReport={setReport} disabled={!editable} />

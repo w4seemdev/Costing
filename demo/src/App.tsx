@@ -4,20 +4,12 @@ import { sum } from '../../src/engine/money';
 import type { StandardCostResult } from '../../src/engine/types';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
+import { AppShell, type CatalogSource, type Page } from './AppShell';
 import { costProduct } from './catalog';
 import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
 import { money, quantity } from './format';
-import { Badge, Button, Card, DataTable, Field, Stat } from './ui';
-
-const tabs = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'standard', label: 'Standard Costs' },
-  { id: 'product', label: 'Product Card' },
-  { id: 'daily', label: 'Daily Report' },
-] as const;
-
-type Tab = (typeof tabs)[number]['id'];
+import { Button, Card, DataTable, Field, Stat } from './ui';
 
 const breakdown = [
   ['rmCost', 'Raw materials'],
@@ -36,25 +28,36 @@ interface CostedProduct {
   cost: StandardCostResult | null;
 }
 
+interface Catalog {
+  products: readonly MixProduct[];
+  source: CatalogSource;
+}
+
+const sampleCatalog: Catalog = { products: sampleProducts, source: 'sample' };
+const development = import.meta.env?.DEV;
+
 function useCatalog() {
-  const [fixtureProducts, setFixtureProducts] = useState<readonly MixProduct[] | null>(null);
+  const [catalog, setCatalog] = useState<Catalog>(development ? { products: [], source: 'loading' } : sampleCatalog);
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!development) return;
     const request = new AbortController();
     async function loadFixture() {
+      let next = sampleCatalog;
       try {
         const response = await fetch('/api/mix', { signal: request.signal });
-        if (!response.ok) return;
-        const fixture = parseMixFixture(await response.json());
-        if (!request.signal.aborted) setFixtureProducts(fixture.products);
+        if (response.ok) {
+          const fixture = parseMixFixture(await response.json());
+          next = { products: fixture.products, source: 'local' };
+        }
       } catch {
         // Keep the sample catalog when the local fixture cannot be loaded.
       }
+      if (!request.signal.aborted) setCatalog(next);
     }
     void loadFixture();
     return () => request.abort();
   }, []);
-  return { products: fixtureProducts ?? sampleProducts, sample: fixtureProducts === null };
+  return catalog;
 }
 
 function costCatalog(products: readonly MixProduct[], linkedOverhead: boolean): CostedProduct[] {
@@ -81,12 +84,12 @@ function Dashboard({ products }: { products: readonly CostedProduct[] }) {
   return (
     <Card>
       <div className="section-heading">
-        <h2>Dashboard</h2>
+        <h2>Standard cost summary</h2>
         <p>Standard costs in SAR per m²</p>
       </div>
       <dl className="metrics">
         {metrics.map(([label, value]) => (
-          <Stat key={label} label={label} value={<bdi>{value}</bdi>} />
+          <Stat key={label} label={label} value={value} />
         ))}
       </dl>
       {totals.length < products.length && (
@@ -108,7 +111,7 @@ function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }
     <Card>
       <div className="toolbar">
         <div className="section-heading">
-          <h2>Standard Costs</h2>
+          <h2>Product costs</h2>
           <p>All amounts in SAR per m²</p>
         </div>
         <label><input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.target.checked)} /> Link overhead to production</label>
@@ -146,7 +149,7 @@ function ProductCard({ products, index, onSelect }: {
     <Card>
       <div className="toolbar">
         <div className="section-heading">
-          <h2>Product Card</h2>
+          <h2>Product selection</h2>
           <p>Cost breakdown in SAR per m²</p>
         </div>
         {selected && (
@@ -181,7 +184,7 @@ function ProductDetails({ product, cost }: CostedProduct) {
 }
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('dashboard');
+  const [tab, setTab] = useState<Page>('dashboard');
   const [linkedOverhead, setLinkedOverhead] = useState(false);
   const [productIndex, setProductIndex] = useState(0);
   const catalog = useCatalog();
@@ -193,27 +196,19 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="site-brand"><span className="brand-mark" aria-hidden="true" /><h1>Production Costing</h1></div>
-        {catalog.sample && <Badge tone="warning" role="status">Sample data (invented)</Badge>}
-      </header>
-      <nav className="app-nav" aria-label="Production costing">
-        {tabs.map(({ id, label }) => (
-          <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
-        ))}
-      </nav>
-      <main>
-        <section hidden={tab !== 'dashboard'}><Dashboard products={products} /></section>
-        <section hidden={tab !== 'standard'}>
-          <StandardTable products={products} linkedOverhead={linkedOverhead}
-            onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
-        </section>
-        <section hidden={tab !== 'product'}>
-          <ProductCard products={products} index={products[productIndex] ? productIndex : 0} onSelect={setProductIndex} />
-        </section>
-        <section hidden={tab !== 'daily'}><DailyReportView linkedOverhead={linkedOverhead} /></section>
-      </main>
-    </div>
+    <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
+      {catalog.source === 'loading' && tab !== 'daily' && <Card aria-busy="true"><p>Loading product data…</p></Card>}
+      <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
+        <Dashboard products={products} />
+      </section>
+      <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
+        <StandardTable products={products} linkedOverhead={linkedOverhead}
+          onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
+      </section>
+      <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">
+        <ProductCard products={products} index={products[productIndex] ? productIndex : 0} onSelect={setProductIndex} />
+      </section>
+      <section hidden={tab !== 'daily'} data-screen="daily"><DailyReportView linkedOverhead={linkedOverhead} /></section>
+    </AppShell>
   );
 }
