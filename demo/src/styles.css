@@ -5,13 +5,7 @@
 @import "./styles/charts.css";
 @import "./styles/standard.css";
 @import "./styles/product.css";
-
-.report-results {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  min-inline-size: 0;
-}
+@import "./styles/report.css";
 
 .toolbar, .section-heading, .submit-row {
   display: flex;
@@ -19,37 +13,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-}
-
-.issue-list {
-  display: grid;
-  gap: var(--space-2);
-  margin-block: var(--space-2) 0;
-  padding-inline-start: 0;
-  list-style: none;
-}
-
-.report-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: start;
-  gap: var(--space-4);
-}
-
-.field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space-3);
-}
-
-.field-grid + .field-grid {
-  margin-block-start: var(--space-3);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--line);
-}
-
-@media (max-width: 58rem) {
-  .report-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 35rem) {
