@@ -9,14 +9,23 @@
     "test:golden": "vitest run tests/golden",
     "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
+    "demo": "vite demo",
+    "demo:build": "vite build demo",
+    "typecheck:demo": "tsc -p demo",
     "export:fixtures": "python tools/export_fixtures.py --src \"path/to/Mix.xlsx\" --out fixtures/mix.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {
