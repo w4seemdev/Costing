@@ -50,9 +50,9 @@ describe('validateReport', () => {
       { scrap: [{ qty: 2, unit: null, reason: 'cracked' }] }],
     [{ code: 'SCRAP_MISSING_REASON', severity: 'error', path: 'scrap[0].reason', message: 'Enter a reason for the scrap.' },
       { scrap: [{ qty: 2, unit: 'plate', reason: '  ' }] }],
-    [{ code: 'USAGE_OUT_OF_TOLERANCE_NO_COMMENT', severity: 'error', path: 'materials', message: 'Material usage is outside tolerance. Add a comment.' },
+    [{ code: 'USAGE_OUT_OF_TOLERANCE_NO_COMMENT', severity: 'error', path: 'materials', message: 'Material usage for X is outside tolerance. Add a comment.' },
       { materials: [{ material: 'X', kg: 253, comment: ' ' }, { material: 'Y', kg: 160 }] }, { standardQty }],
-    [{ code: 'USAGE_OUT_OF_TOLERANCE', severity: 'warning', path: 'materials', message: 'Material usage is outside tolerance. A comment is recorded.' },
+    [{ code: 'USAGE_OUT_OF_TOLERANCE', severity: 'warning', path: 'materials', message: 'Material usage for Y is outside tolerance. A comment is recorded.' },
       { materials: [{ material: 'X', kg: 240 }, { material: 'Y', kg: 177, comment: 'added to the mix' }] }, { standardQty }],
     [{ code: 'CEMENT_RATE_OUT_OF_RANGE', severity: 'warning', path: 'materials', message: 'Cement usage per square meter is outside the usual range.' },
       {}, { cementKgPerM2Range: [16, 40] }],
@@ -104,6 +104,29 @@ describe('validateReport', () => {
 
     expect(validateReport({ ...report, materials }, { ...ctx, standardQty }).map(({ code }) => code))
       .toEqual(['USAGE_OUT_OF_TOLERANCE_NO_COMMENT']);
+  });
+
+  it('distinguishes usage errors by naming every mapped material in each row', () => {
+    const materials = [{ material: 'X', kg: 225 }, { material: 'Y', kg: 135 }];
+    const mappings = [
+      { recipeRow: 0, materials: ['X', 'Alternate X'], kind: 'cement' },
+      { recipeRow: 1, materials: ['Y', 'Alternate Y'], kind: 'other' },
+    ] as const;
+
+    const issues = validateReport({ ...report, materials }, { ...ctx, standardQty, mappings });
+
+    expect(issues.map(({ message }) => message)).toEqual([
+      'Material usage for X and Alternate X is outside tolerance. Add a comment.',
+      'Material usage for Y and Alternate Y is outside tolerance. Add a comment.',
+    ]);
+  });
+
+  it('keeps the usage message readable when a mapping contains no names', () => {
+    const mappings = [...ctx.mappings, { recipeRow: 2, materials: [], kind: 'other' }] as const;
+
+    const issues = validateReport(report, { ...ctx, mappings, standardQty: [{ recipeRow: 2, sq: 50 }] });
+
+    expect(issues.map(({ message }) => message)).toEqual(['Material usage is outside tolerance. Add a comment.']);
   });
 
   it('uses total good area and counts overlapping cement names once', () => {

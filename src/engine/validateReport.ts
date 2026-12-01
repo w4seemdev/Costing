@@ -24,13 +24,16 @@ const rules = {
   DOWNTIME_EXCEEDS_SHIFT: ['error', 'Downtime must fall within the shift duration.'],
   SCRAP_MISSING_UNIT: ['error', 'Choose a unit for the scrap quantity.'],
   SCRAP_MISSING_REASON: ['error', 'Enter a reason for the scrap.'],
-  USAGE_OUT_OF_TOLERANCE_NO_COMMENT: ['error', 'Material usage is outside tolerance. Add a comment.'],
-  USAGE_OUT_OF_TOLERANCE: ['warning', 'Material usage is outside tolerance. A comment is recorded.'],
+  USAGE_OUT_OF_TOLERANCE_NO_COMMENT: ['error', 'Add a comment.'],
+  USAGE_OUT_OF_TOLERANCE: ['warning', 'A comment is recorded.'],
   CEMENT_RATE_OUT_OF_RANGE: ['warning', 'Cement usage per square meter is outside the usual range.'],
   WEIGHT_OUT_OF_RANGE: ['warning', 'Weight per square meter is outside the expected range.'],
 } as const;
 
 export type IssueCode = keyof typeof rules;
+type UsageIssueCode = 'USAGE_OUT_OF_TOLERANCE_NO_COMMENT' | 'USAGE_OUT_OF_TOLERANCE';
+
+const materialListFormat = new Intl.ListFormat('en-US');
 
 export interface Issue {
   code: IssueCode;
@@ -39,9 +42,15 @@ export interface Issue {
   message: string;
 }
 
-function issue(code: IssueCode, path: string): Issue {
+function issue(code: Exclude<IssueCode, UsageIssueCode>, path: string): Issue {
   const [severity, message] = rules[code];
   return { code, severity, path, message };
+}
+
+function usageIssue(code: UsageIssueCode, materials: readonly string[]): Issue {
+  const [severity, detail] = rules[code];
+  const subject = materials.length === 0 ? 'Material usage' : `Material usage for ${materialListFormat.format(materials)}`;
+  return { code, severity, path: 'materials', message: `${subject} is outside tolerance. ${detail}` };
 }
 
 function invalidProductionField(report: Readonly<DailyReport>): string | undefined {
@@ -110,9 +119,9 @@ function usageIssues(report: Readonly<DailyReport>, ctx: Readonly<ValidationCont
     const tolerance = mapping.kind === 'cement' ? 0.05 : 0.1;
     if (!delta.gt(dec(sq).times(tolerance))) continue;
     if (mapped.some(({ comment }) => Boolean(comment?.trim()))) {
-      warnings.push(issue('USAGE_OUT_OF_TOLERANCE', 'materials'));
+      warnings.push(usageIssue('USAGE_OUT_OF_TOLERANCE', mapping.materials));
     } else {
-      errors.push(issue('USAGE_OUT_OF_TOLERANCE_NO_COMMENT', 'materials'));
+      errors.push(usageIssue('USAGE_OUT_OF_TOLERANCE_NO_COMMENT', mapping.materials));
     }
   }
   return [...errors, ...warnings];
