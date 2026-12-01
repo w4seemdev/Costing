@@ -1,26 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { StandardCostResult } from '../../src/engine/types';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
 import { AppShell, type CatalogSource, type Page } from './AppShell';
 import { costCatalog, type CostedProduct } from './catalog';
+import { costBreakdown } from './costLabels';
 import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
 import { money } from './format';
-import { Button, Card, DataTable, Field } from './ui';
-
-const breakdown = [
-  ['rmCost', 'Raw materials'],
-  ['rmWithWaste', 'Materials with waste'],
-  ['labor', 'Labor'],
-  ['consumables', 'Consumables'],
-  ['depreciation', 'Depreciation'],
-  ['overhead', 'Overhead'],
-  ['totalCost', 'Total cost'],
-  ['price', 'Suggested price'],
-  ['margin', 'Margin'],
-] as const satisfies readonly (readonly [keyof StandardCostResult, string])[];
+import { StandardCosts } from './StandardCosts';
+import { Card, Field } from './ui';
 
 interface Catalog {
   products: readonly MixProduct[];
@@ -52,48 +41,6 @@ function useCatalog() {
     return () => request.abort();
   }, []);
   return catalog;
-}
-
-interface StandardTableProps {
-  products: readonly CostedProduct[];
-  linkedOverhead: boolean;
-  onLinkChange: (enabled: boolean) => void;
-  onOpenProduct: (index: number) => void;
-}
-
-function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }: StandardTableProps) {
-  return (
-    <Card>
-      <div className="toolbar">
-        <div className="section-heading">
-          <h2>Product costs</h2>
-          <p>All amounts in SAR per m²</p>
-        </div>
-        <label><input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.target.checked)} /> Link overhead to production</label>
-      </div>
-      {products.length === 0 ? <p>No products are available.</p> : (
-        <DataTable label="Standard costs table">
-            <thead>
-              <tr><th scope="col">Product</th>{breakdown.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr>
-            </thead>
-            <tbody>
-              {products.map(({ product, cost }, index) => (
-                <tr key={index}>
-                  <th scope="row">
-                    <Button variant="quiet" onClick={() => onOpenProduct(index)}>
-                      <bdi>{product.label}</bdi> · <bdi>{product.code}</bdi>
-                    </Button>
-                  </th>
-                  {cost === null
-                    ? <td colSpan={breakdown.length}>Standard cost unavailable.</td>
-                    : breakdown.map(([key]) => <td key={key}><bdi>{money(cost[key])}</bdi></td>)}
-                </tr>
-              ))}
-            </tbody>
-        </DataTable>
-      )}
-    </Card>
-  );
 }
 
 function ProductCard({ products, index, onSelect }: {
@@ -129,7 +76,7 @@ function ProductDetails({ product, cost }: CostedProduct) {
       <p><bdi>{product.description}</bdi></p>
       {cost === null ? <p className="notice notice-error">Standard cost unavailable.</p> : (
         <dl className="cost-card-list">
-          {breakdown.map(([key, label]) => (
+          {costBreakdown.map(([key, label]) => (
             <div key={key}><dt>{label}</dt><dd><bdi>{money(cost[key])}</bdi></dd></div>
           ))}
         </dl>
@@ -157,7 +104,7 @@ export function App() {
         <Dashboard products={products} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
-        <StandardTable products={products} linkedOverhead={linkedOverhead}
+        <StandardCosts products={products} linkedOverhead={linkedOverhead}
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">

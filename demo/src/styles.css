@@ -3,6 +3,7 @@
 @import "./styles/components.css";
 @import "./styles/shell.css";
 @import "./styles/charts.css";
+@import "./styles/standard.css";
 
 .report-results {
   display: grid;

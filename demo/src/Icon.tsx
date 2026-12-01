@@ -8,6 +8,9 @@ const paths = {
   forward: 'm12 5 7 7-7 7m7-7H5',
   print: 'M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z M17 11.5h1',
   search: 'M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
+  sort: 'm8 9 4-4 4 4m-8 6 4 4 4-4',
+  sortUp: 'm6 14 6-6 6 6',
+  sortDown: 'm6 10 6 6 6-6',
 } as const;
 
 export function Icon({ name }: { name: keyof typeof paths }) {
