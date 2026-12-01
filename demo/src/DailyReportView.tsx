@@ -66,15 +66,15 @@ type ReportAnalysis = ReturnType<typeof analyzeReport>;
 
 function ValidationMessages({ issues }: { issues: Issue[] | null }) {
   return (
-    <section aria-live="polite" aria-label="التحقق من التقرير">
-      <h3>التحقق من التقرير</h3>
-      {issues === null && <p className="notice notice-warning">راجع تاريخ التقرير والحقول المطلوبة لإتمام التحقق.</p>}
-      {issues?.length === 0 && <p className="notice notice-success">بيانات التقرير صالحة.</p>}
+    <section aria-live="polite" aria-label="Report validation">
+      <h3>Report validation</h3>
+      {issues === null && <p className="notice notice-warning">Review the report date and required fields to finish validation.</p>}
+      {issues?.length === 0 && <p className="notice notice-success">The report passed validation.</p>}
       {issues && issues.length > 0 && (
         <ul className="issue-list">
           {issues.map(({ code, severity, path, message }, index) => (
             <li className={`notice notice-${severity}`} key={`${code}-${path}-${index}`}>
-              <strong>{severity === 'error' ? 'خطأ' : 'تنبيه'}</strong> {message}
+              <strong>{severity === 'error' ? 'Error' : 'Warning'}</strong> {message}
             </li>
           ))}
         </ul>
@@ -96,16 +96,16 @@ function CostComparison({ complete, standard, actual }: Pick<ReportAnalysis, 'co
   const difference = standard && actual ? actual.perM2.total.minus(standard.totalCost) : null;
   return (
     <section className="panel">
-      <h2>مقارنة التكلفة لكل م²</h2>
+      <h2>Actual vs. standard cost per m²</h2>
       <dl className="metrics">
-        <Metric label="التكلفة الفعلية" value={actual ? money(actual.perM2.total) : '—'} />
-        <Metric label="التكلفة المعيارية" value={standard ? money(standard.totalCost) : '—'} />
-        <Metric label="فرق التكلفة" value={difference ? money(difference) : '—'} />
-        <Metric label="المساحة الصالحة (م²)" value={actual ? quantity(actual.goodAreaM2) : '—'} />
+        <Metric label="Actual cost (SAR)" value={actual ? money(actual.perM2.total) : '—'} />
+        <Metric label="Standard cost (SAR)" value={standard ? money(standard.totalCost) : '—'} />
+        <Metric label="Cost difference (SAR)" value={difference ? money(difference) : '—'} />
+        <Metric label="Good production area (m²)" value={actual ? quantity(actual.goodAreaM2) : '—'} />
       </dl>
       {(!actual || !standard) && (
         <p className="notice notice-warning" role="status">
-          {complete ? 'تعذر حساب التكلفة. راجع بيانات التقرير.' : 'أكمل الحقول المطلوبة لعرض التكلفة.'}
+          {complete ? 'Cost calculation is unavailable. Review the report inputs.' : 'Complete the required fields to calculate costs.'}
         </p>
       )}
     </section>
@@ -119,20 +119,21 @@ function ValueCell({ children }: { children: string }) {
 function MaterialVarianceTable({ material }: { material: MaterialVarianceResult | null }) {
   return (
     <section className="panel">
-      <h2>انحرافات المواد</h2>
+      <h2>Material variances</h2>
       {material ? (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="جدول انحرافات المواد">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Material variance table">
           <table>
             <thead>
               <tr>
-                {['المادة', 'معياري (كغ)', 'فعلي (كغ)', 'سعر معياري', 'سعر فعلي', 'الاستهلاك', 'فرق الكمية', 'السعر', 'الخلطة', 'المردود']
+                {['Material', 'Standard qty. (kg)', 'Actual qty. (kg)', 'Standard price (SAR/kg)', 'Actual price (SAR/kg)',
+                  'Usage (SAR)', 'Quantity difference (%)', 'Price (SAR)', 'Mix (SAR)', 'Yield (SAR)']
                   .map((label) => <th key={label} scope="col">{label}</th>)}
               </tr>
             </thead>
             <tbody>
               {material.rows.map((row) => (
                 <tr key={row.recipeRow}>
-                  <th scope="row">{reportProduct.recipe[row.recipeRow]?.name}</th>
+                  <th scope="row"><bdi>{reportProduct.recipe[row.recipeRow]?.name}</bdi></th>
                   <ValueCell>{quantity(row.SQ)}</ValueCell><ValueCell>{quantity(row.AQ)}</ValueCell>
                   <ValueCell>{money(row.SP)}</ValueCell><ValueCell>{money(row.AP)}</ValueCell><ValueCell>{money(row.usage)}</ValueCell>
                   <ValueCell>{row.usagePct === null ? '—' : percent(row.usagePct)}</ValueCell>
@@ -142,14 +143,14 @@ function MaterialVarianceTable({ material }: { material: MaterialVarianceResult 
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" colSpan={5}>المجموع</th>
+                <th scope="row" colSpan={5}>Total</th>
                 <ValueCell>{money(material.totals.usage)}</ValueCell><td>—</td><ValueCell>{money(material.totals.price)}</ValueCell>
                 <ValueCell>{money(material.totals.mix)}</ValueCell><ValueCell>{money(material.totals.yield)}</ValueCell>
               </tr>
             </tfoot>
           </table>
         </div>
-      ) : <p>تظهر انحرافات المواد عند اكتمال حساباتها.</p>}
+      ) : <p>Material variances require a calculated actual cost.</p>}
     </section>
   );
 }
@@ -157,15 +158,15 @@ function MaterialVarianceTable({ material }: { material: MaterialVarianceResult 
 function ConversionVariancePanel({ conversion }: Pick<ReportAnalysis, 'conversion'>) {
   return (
     <section className="panel">
-      <h2>انحرافات تكاليف التحويل</h2>
+      <h2>Conversion variances (SAR)</h2>
       {conversion ? (
         <dl className="metrics">
-          <Metric label="العمالة" value={money(conversion.labor)} />
-          <Metric label="المصاريف والإهلاك" value={money(conversion.overhead)} />
-          <Metric label="التعبئة" value={money(conversion.packaging)} />
-          <Metric label="تكلفة الهالك" value={money(conversion.scrapCost)} />
+          <Metric label="Labor" value={money(conversion.labor)} />
+          <Metric label="Overhead and depreciation" value={money(conversion.overhead)} />
+          <Metric label="Packaging" value={money(conversion.packaging)} />
+          <Metric label="Scrap cost" value={money(conversion.scrapCost)} />
         </dl>
-      ) : <p>تظهر انحرافات التحويل بعد حساب التكاليف.</p>}
+      ) : <p>Conversion variances require both actual and standard costs.</p>}
     </section>
   );
 }
@@ -179,15 +180,15 @@ function MarginPanel({ actual, salePrice, setSalePrice }: MarginPanelProps) {
   const margin = actual === null ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, salePrice));
   return (
     <section className="panel">
-      <h2>هامش البيع</h2>
-      <NumberField label="سعر البيع لكل م²" value={salePrice} onChange={setSalePrice} />
+      <h2>Sales margin</h2>
+      <NumberField label="Sale price (SAR/m²)" value={salePrice} onChange={setSalePrice} />
       {margin && (
         <dl className="metrics">
-          <Metric label="الهامش لكل م²" value={money(margin.margin)} />
-          <Metric label="نسبة الهامش" value={percent(margin.marginPct)} />
+          <Metric label="Margin (SAR/m²)" value={money(margin.margin)} />
+          <Metric label="Margin (%)" value={percent(margin.marginPct)} />
         </dl>
       )}
-      {actual && !margin && <p className="notice notice-warning" role="status">أدخل سعر بيع أكبر من صفر.</p>}
+      {actual && !margin && <p className="notice notice-warning" role="status">Enter a sale price greater than zero.</p>}
     </section>
   );
 }
@@ -207,13 +208,13 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
   return (
     <div className="report-layout">
       <form className="panel" onSubmit={submit} noValidate>
-        <h2>التقرير اليومي</h2>
-        <p>{reportProduct.label}</p>
+        <h2>Daily Report</h2>
+        <p><bdi>{reportProduct.label}</bdi></p>
         <ReportFields report={report} setReport={setReport} disabled={!editable} />
         <ValidationMessages issues={analysis.issues} />
         <div className="submit-row">
-          <button type="submit" disabled={!canSend}>إرسال التقرير</button>
-          {report.status === 'submitted' && <p role="status">تم إرسال التقرير في هذه الجلسة.</p>}
+          <button type="submit" disabled={!canSend}>Submit report</button>
+          {report.status === 'submitted' && <p role="status">Report submitted for this session.</p>}
         </div>
       </form>
       <div className="report-results">

@@ -10,24 +10,24 @@ import { sampleProducts } from './data/sample';
 import { money, quantity } from './format';
 
 const tabs = [
-  { id: 'dashboard', label: 'لوحة التحكم' },
-  { id: 'standard', label: 'التكلفة المعيارية' },
-  { id: 'product', label: 'بطاقة المنتج' },
-  { id: 'daily', label: 'التقرير اليومي' },
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'standard', label: 'Standard Costs' },
+  { id: 'product', label: 'Product Card' },
+  { id: 'daily', label: 'Daily Report' },
 ] as const;
 
 type Tab = (typeof tabs)[number]['id'];
 
 const breakdown = [
-  ['rmCost', 'المواد الخام'],
-  ['rmWithWaste', 'المواد مع الفاقد'],
-  ['labor', 'العمالة'],
-  ['consumables', 'المستهلكات'],
-  ['depreciation', 'الإهلاك'],
-  ['overhead', 'المصاريف'],
-  ['totalCost', 'إجمالي التكلفة'],
-  ['price', 'السعر المقترح'],
-  ['margin', 'الهامش'],
+  ['rmCost', 'Raw materials'],
+  ['rmWithWaste', 'Materials with waste'],
+  ['labor', 'Labor'],
+  ['consumables', 'Consumables'],
+  ['depreciation', 'Depreciation'],
+  ['overhead', 'Overhead'],
+  ['totalCost', 'Total cost'],
+  ['price', 'Suggested price'],
+  ['margin', 'Margin'],
 ] as const satisfies readonly (readonly [keyof StandardCostResult, string])[];
 
 interface CostedProduct {
@@ -72,16 +72,16 @@ function Dashboard({ products }: { products: readonly CostedProduct[] }) {
   const minimum = totals.length ? money(Decimal.min(...totals)) : '—';
   const maximum = totals.length ? money(Decimal.max(...totals)) : '—';
   const metrics = [
-    ['عدد المنتجات', quantity(products.length)],
-    ['متوسط التكلفة المعيارية', average],
-    ['أقل تكلفة معيارية', minimum],
-    ['أعلى تكلفة معيارية', maximum],
+    ['Products', quantity(products.length)],
+    ['Average standard cost', average],
+    ['Lowest standard cost', minimum],
+    ['Highest standard cost', maximum],
   ];
   return (
     <div className="panel">
       <div className="section-heading">
-        <h2>لوحة التحكم</h2>
-        <p>التكلفة المعيارية بالريال لكل متر مربع</p>
+        <h2>Dashboard</h2>
+        <p>Standard costs in SAR per m²</p>
       </div>
       <dl className="metrics">
         {metrics.map(([label, value]) => (
@@ -92,7 +92,7 @@ function Dashboard({ products }: { products: readonly CostedProduct[] }) {
         ))}
       </dl>
       {totals.length < products.length && (
-        <p className="notice notice-warning">تعذّر حساب تكلفة بعض المنتجات. تظهر تفاصيلها في جدول التكلفة المعيارية.</p>
+        <p className="notice notice-warning">Some products could not be costed. See Standard Costs for the affected rows.</p>
       )}
     </div>
   );
@@ -110,23 +110,23 @@ function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }
     <div className="panel">
       <div className="toolbar">
         <div className="section-heading">
-          <h2>التكلفة المعيارية</h2>
-          <p>جميع القيم بالريال لكل متر مربع</p>
+          <h2>Standard Costs</h2>
+          <p>All amounts in SAR per m²</p>
         </div>
-        <label><input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.target.checked)} /> ربط المصاريف بالإنتاج</label>
+        <label><input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.target.checked)} /> Link overhead to production</label>
       </div>
-      {products.length === 0 ? <p>لا توجد منتجات في القائمة.</p> : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="جدول التكلفة المعيارية">
-          <table aria-label="التكلفة المعيارية حسب المنتج">
+      {products.length === 0 ? <p>No products are available.</p> : (
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Standard costs table">
+          <table aria-label="Standard cost by product">
             <thead>
-              <tr><th scope="col">المنتج</th>{breakdown.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr>
+              <tr><th scope="col">Product</th>{breakdown.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr>
             </thead>
             <tbody>
               {products.map(({ product, cost }, index) => (
                 <tr key={index}>
-                  <th scope="row"><button type="button" onClick={() => onOpenProduct(index)}>{product.label}</button></th>
+                  <th scope="row"><button type="button" onClick={() => onOpenProduct(index)}><bdi>{product.label}</bdi></button></th>
                   {cost === null
-                    ? <td colSpan={breakdown.length}>تعذّر حساب تكلفة المنتج.</td>
+                    ? <td colSpan={breakdown.length}>Standard cost unavailable.</td>
                     : breakdown.map(([key]) => <td key={key}><bdi>{money(cost[key])}</bdi></td>)}
                 </tr>
               ))}
@@ -146,18 +146,18 @@ function ProductCard({ products, index, onSelect }: {
     <div className="panel">
       <div className="toolbar">
         <div className="section-heading">
-          <h2>بطاقة المنتج</h2>
-          <p>تفاصيل التكلفة بالريال لكل متر مربع</p>
+          <h2>Product Card</h2>
+          <p>Cost breakdown in SAR per m²</p>
         </div>
         {selected && (
-          <label>المنتج
+          <label>Product
             <select value={index} onChange={(event) => onSelect(Number(event.target.value))}>
-              {products.map(({ product }, i) => <option key={i} value={i}>{product.label}</option>)}
+              {products.map(({ product }, i) => <option key={i} value={i} dir="auto">{product.label}</option>)}
             </select>
           </label>
         )}
       </div>
-      {selected ? <ProductDetails {...selected} /> : <p>لا توجد منتجات في القائمة.</p>}
+      {selected ? <ProductDetails {...selected} /> : <p>No products are available.</p>}
     </div>
   );
 }
@@ -165,9 +165,9 @@ function ProductCard({ products, index, onSelect }: {
 function ProductDetails({ product, cost }: CostedProduct) {
   return (
     <>
-      <h3>{product.label}</h3>
-      <p><bdi>{product.code}</bdi> · {product.description}</p>
-      {cost === null ? <p className="notice notice-error">تعذّر حساب تكلفة المنتج.</p> : (
+      <h3><bdi>{product.label}</bdi></h3>
+      <p><bdi>{product.code}</bdi> · <bdi>{product.description}</bdi></p>
+      {cost === null ? <p className="notice notice-error">Standard cost unavailable.</p> : (
         <dl className="cost-card-list">
           {breakdown.map(([key, label]) => (
             <div key={key}><dt>{label}</dt><dd><bdi>{money(cost[key])}</bdi></dd></div>
@@ -193,10 +193,10 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="site-brand"><span className="brand-mark" aria-hidden="true" /><h1>تكاليف الإنتاج</h1></div>
-        {catalog.sample && <p className="notice notice-warning" role="status">بيانات تجريبية (مخترعة)</p>}
+        <div className="site-brand"><span className="brand-mark" aria-hidden="true" /><h1>Production Costing</h1></div>
+        {catalog.sample && <p className="notice notice-warning" role="status">Sample data (invented)</p>}
       </header>
-      <nav className="app-nav" aria-label="أقسام التكاليف">
+      <nav className="app-nav" aria-label="Production costing">
         {tabs.map(({ id, label }) => (
           <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
         ))}

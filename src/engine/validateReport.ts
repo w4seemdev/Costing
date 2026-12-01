@@ -13,21 +13,21 @@ export interface ValidationContext {
 }
 
 const rules = {
-  REPORT_LOCKED: ['error', 'التقرير معتمد ولا يمكن تعديله؛ استخدم قيد عكس'],
-  INVALID_PLATES: ['error', 'عدد الألواح غير صالح'],
-  PLATES_EXCEED_DAY_TOTAL: ['error', 'عدد ألواح المنتج أكبر من مجموع ألواح اليوم'],
-  AREA_NOT_FROM_PLATES: ['error', 'المساحة المعلنة لا تساوي عدد الألواح × مساحة اللوح'],
-  NO_MATERIALS: ['error', 'لا توجد مواد مسجلة في التقرير'],
-  NO_PRICE: ['error', 'لا يوجد سعر لهذه المادة في تاريخ التقرير'],
-  UNMAPPED_MATERIAL: ['warning', 'مادة غير مربوطة بأي سطر في الوصفة'],
-  TOTAL_MISMATCH: ['error', 'مجموع كميات المواد لا يطابق المجموع المعلن'],
-  DOWNTIME_EXCEEDS_SHIFT: ['error', 'وقت التوقف أكبر من مدة الوردية'],
-  SCRAP_MISSING_UNIT: ['error', 'وحدة الهالك غير محددة'],
-  SCRAP_MISSING_REASON: ['error', 'سبب الهالك غير مذكور'],
-  USAGE_OUT_OF_TOLERANCE_NO_COMMENT: ['error', 'الاستهلاك خارج الحد المسموح ولا يوجد تعليق'],
-  USAGE_OUT_OF_TOLERANCE: ['warning', 'الاستهلاك خارج الحد المسموح (يوجد تعليق)'],
-  CEMENT_RATE_OUT_OF_RANGE: ['warning', 'معدل الأسمنت لكل متر مربع خارج النطاق المعتاد'],
-  WEIGHT_OUT_OF_RANGE: ['warning', 'وزن المتر المربع خارج النطاق المتوقع'],
+  REPORT_LOCKED: ['error', 'The report is approved and locked. Create a reversal entry to make a correction.'],
+  INVALID_PLATES: ['error', 'Enter valid production plate details.'],
+  PLATES_EXCEED_DAY_TOTAL: ['error', 'Product plates cannot exceed the daily plate total.'],
+  AREA_NOT_FROM_PLATES: ['error', 'The declared area must equal the plate count multiplied by the area per plate.'],
+  NO_MATERIALS: ['error', 'Add materials to the report.'],
+  NO_PRICE: ['error', 'No price is available for this material on the report date.'],
+  UNMAPPED_MATERIAL: ['warning', 'Map this material to a recipe row.'],
+  TOTAL_MISMATCH: ['error', 'The material quantities differ from the declared total.'],
+  DOWNTIME_EXCEEDS_SHIFT: ['error', 'Downtime must fall within the shift duration.'],
+  SCRAP_MISSING_UNIT: ['error', 'Choose a unit for the scrap quantity.'],
+  SCRAP_MISSING_REASON: ['error', 'Enter a reason for the scrap.'],
+  USAGE_OUT_OF_TOLERANCE_NO_COMMENT: ['error', 'Material usage is outside tolerance. Add a comment.'],
+  USAGE_OUT_OF_TOLERANCE: ['warning', 'Material usage is outside tolerance. A comment is recorded.'],
+  CEMENT_RATE_OUT_OF_RANGE: ['warning', 'Cement usage per square meter is outside the usual range.'],
+  WEIGHT_OUT_OF_RANGE: ['warning', 'Weight per square meter is outside the expected range.'],
 } as const;
 
 export type IssueCode = keyof typeof rules;

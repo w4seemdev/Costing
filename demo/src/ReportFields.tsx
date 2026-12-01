@@ -49,23 +49,23 @@ function ProductionFields({ report, setReport, disabled }: FieldGroupProps) {
 
   return (
     <fieldset disabled={disabled}>
-      <legend>بيانات الوردية</legend>
+      <legend>Shift details</legend>
       <div className="field-grid">
         <label>
-          تاريخ التقرير
+          Report date
           <input type="date" value={report.date} onChange={(event) => updateReport({ date: event.currentTarget.value })} />
         </label>
-        <NumberField label="عدد الألواح" value={report.plates} step={1} onChange={(plates) => updateReport({ plates })} />
-        <NumberField label="مساحة اللوح (م²)" value={report.areaPerPlateM2} onChange={(areaPerPlateM2) => updateReport({ areaPerPlateM2 })} />
-        <NumberField label="مجموع ألواح اليوم" value={report.dayTotalPlates} step={1} onChange={(dayTotalPlates) => updateReport({ dayTotalPlates })} />
-        <NumberField label="مدة الوردية (دقيقة)" value={report.shiftMin} onChange={(shiftMin) => updateReport({ shiftMin })} />
-        <NumberField label="التوقف (دقيقة)" value={report.downtimeMin} onChange={(downtimeMin) => updateReport({ downtimeMin })} />
-        <NumberField label="المساحة المعلنة (م²) — اختياري" value={report.declaredAreaM2} onChange={(value) => updateOptionalQuantity('declaredAreaM2', value)} />
-        <NumberField label="مجموع المواد المعلن (كغ) — اختياري" value={report.declaredMaterialKgTotal} onChange={(value) => updateOptionalQuantity('declaredMaterialKgTotal', value)} />
+        <NumberField label="Plates produced" value={report.plates} step={1} onChange={(plates) => updateReport({ plates })} />
+        <NumberField label="Area per plate (m²)" value={report.areaPerPlateM2} onChange={(areaPerPlateM2) => updateReport({ areaPerPlateM2 })} />
+        <NumberField label="Total plates for the day" value={report.dayTotalPlates} step={1} onChange={(dayTotalPlates) => updateReport({ dayTotalPlates })} />
+        <NumberField label="Shift length (min)" value={report.shiftMin} onChange={(shiftMin) => updateReport({ shiftMin })} />
+        <NumberField label="Downtime (min)" value={report.downtimeMin} onChange={(downtimeMin) => updateReport({ downtimeMin })} />
+        <NumberField label="Declared area (m²), optional" value={report.declaredAreaM2} onChange={(value) => updateOptionalQuantity('declaredAreaM2', value)} />
+        <NumberField label="Declared material total (kg), optional" value={report.declaredMaterialKgTotal} onChange={(value) => updateOptionalQuantity('declaredMaterialKgTotal', value)} />
       </div>
       <label>
-        ملاحظات التقرير
-        <textarea rows={2} value={report.notes} onChange={(event) => updateReport({ notes: event.currentTarget.value })} />
+        Report notes
+        <textarea dir="auto" rows={2} value={report.notes} onChange={(event) => updateReport({ notes: event.currentTarget.value })} />
       </label>
     </fieldset>
   );
@@ -81,17 +81,17 @@ function MaterialFields({ report, setReport, disabled }: FieldGroupProps) {
 
   return (
     <fieldset disabled={disabled}>
-      <legend>المواد المستخدمة</legend>
+      <legend>Materials used</legend>
       {report.materials.map(({ material, kg, comment }, index) => (
         <div className="field-grid" key={index}>
           <label>
-            المادة
-            <input value={material} onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />
+            Material
+            <input dir="auto" value={material} onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />
           </label>
-          <NumberField label="الكمية (كغ)" value={kg} onChange={(value) => updateMaterial(index, { kg: value })} />
+          <NumberField label="Quantity (kg)" value={kg} onChange={(value) => updateMaterial(index, { kg: value })} />
           <label>
-            تعليق
-            <input value={comment ?? ''} onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />
+            Comment
+            <input dir="auto" value={comment ?? ''} onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />
           </label>
         </div>
       ))}
@@ -109,28 +109,28 @@ function ScrapFields({ report, setReport, disabled }: FieldGroupProps) {
 
   return (
     <fieldset disabled={disabled}>
-      <legend>الهالك</legend>
+      <legend>Scrap</legend>
       {report.scrap.map(({ qty, unit, reason }, index) => (
         <div className="field-grid" key={index}>
-          <NumberField label="كمية الهالك" value={qty} onChange={(value) => updateScrap(index, { qty: value })} />
+          <NumberField label="Scrap quantity" value={qty} onChange={(value) => updateScrap(index, { qty: value })} />
           <label>
-            وحدة الهالك
+            Scrap unit
             <select value={unit ?? ''} onChange={(event) => {
               const value = event.currentTarget.value;
               updateScrap(index, { unit: value === 'plate' || value === 'm2' ? value : null });
             }}>
-              <option value="">اختر الوحدة</option>
-              <option value="plate">لوح</option>
-              <option value="m2">م²</option>
+              <option value="">Choose a unit</option>
+              <option value="plate">Plates</option>
+              <option value="m2">m²</option>
             </select>
           </label>
           <label>
-            سبب الهالك
-            <input value={reason} onChange={(event) => updateScrap(index, { reason: event.currentTarget.value })} />
+            Scrap reason
+            <input dir="auto" value={reason} onChange={(event) => updateScrap(index, { reason: event.currentTarget.value })} />
           </label>
         </div>
       ))}
-      {report.scrap.length === 0 && <p>لا يوجد هالك مسجل.</p>}
+      {report.scrap.length === 0 && <p>No scrap recorded.</p>}
     </fieldset>
   );
 }
