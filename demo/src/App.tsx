@@ -1,15 +1,14 @@
-import Decimal from 'decimal.js';
 import { useEffect, useMemo, useState } from 'react';
-import { sum } from '../../src/engine/money';
 import type { StandardCostResult } from '../../src/engine/types';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
 import { AppShell, type CatalogSource, type Page } from './AppShell';
-import { costProduct } from './catalog';
+import { costCatalog, type CostedProduct } from './catalog';
+import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
-import { money, quantity } from './format';
-import { Button, Card, DataTable, Field, Stat } from './ui';
+import { money } from './format';
+import { Button, Card, DataTable, Field } from './ui';
 
 const breakdown = [
   ['rmCost', 'Raw materials'],
@@ -22,11 +21,6 @@ const breakdown = [
   ['price', 'Suggested price'],
   ['margin', 'Margin'],
 ] as const satisfies readonly (readonly [keyof StandardCostResult, string])[];
-
-interface CostedProduct {
-  product: MixProduct;
-  cost: StandardCostResult | null;
-}
 
 interface Catalog {
   products: readonly MixProduct[];
@@ -58,45 +52,6 @@ function useCatalog() {
     return () => request.abort();
   }, []);
   return catalog;
-}
-
-function costCatalog(products: readonly MixProduct[], linkedOverhead: boolean): CostedProduct[] {
-  return products.map((product) => {
-    try {
-      return { product, cost: costProduct(product, linkedOverhead) };
-    } catch {
-      return { product, cost: null };
-    }
-  });
-}
-
-function Dashboard({ products }: { products: readonly CostedProduct[] }) {
-  const totals = products.flatMap(({ cost }) => cost === null ? [] : [cost.totalCost]);
-  const average = totals.length ? money(sum(totals).div(totals.length)) : '—';
-  const minimum = totals.length ? money(Decimal.min(...totals)) : '—';
-  const maximum = totals.length ? money(Decimal.max(...totals)) : '—';
-  const metrics = [
-    ['Products', quantity(products.length)],
-    ['Average standard cost', average],
-    ['Lowest standard cost', minimum],
-    ['Highest standard cost', maximum],
-  ];
-  return (
-    <Card>
-      <div className="section-heading">
-        <h2>Standard cost summary</h2>
-        <p>Standard costs in SAR per m²</p>
-      </div>
-      <dl className="metrics">
-        {metrics.map(([label, value]) => (
-          <Stat key={label} label={label} value={value} />
-        ))}
-      </dl>
-      {totals.length < products.length && (
-        <p className="notice notice-warning">Some products could not be costed. See Standard Costs for the affected rows.</p>
-      )}
-    </Card>
-  );
 }
 
 interface StandardTableProps {
@@ -199,7 +154,7 @@ export function App() {
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
       {catalog.source === 'loading' && tab !== 'daily' && <Card aria-busy="true"><p>Loading product data…</p></Card>}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
-        <Dashboard products={products} />
+        <Dashboard products={products} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
         <StandardTable products={products} linkedOverhead={linkedOverhead}
