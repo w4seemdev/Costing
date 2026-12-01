@@ -124,13 +124,14 @@ function MaterialVarianceTable({ material }: { material: MaterialVarianceResult 
   return (
     <section className="panel">
       <h2>Material variances</h2>
+      <p>Positive means actual is above standard (unfavorable). Usage variance = mix variance + yield variance.</p>
       {material ? (
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Material variance table">
           <table>
             <thead>
               <tr>
                 {['Material', 'Standard qty. (kg)', 'Actual qty. (kg)', 'Standard price (SAR/kg)', 'Actual price (SAR/kg)',
-                  'Usage (SAR)', 'Quantity difference (%)', 'Price (SAR)', 'Mix (SAR)', 'Yield (SAR)']
+                  'Usage variance (SAR)', 'Usage variance (%)', 'Price variance (SAR)', 'Mix variance (SAR)', 'Yield variance (SAR)']
                   .map((label) => <th key={label} scope="col">{label}</th>)}
               </tr>
             </thead>
