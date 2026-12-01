@@ -10,6 +10,7 @@ import { costProduct } from './catalog';
 import { reportProduct, sampleCosts, sampleMappings, samplePrices, sampleReport } from './data/sample';
 import { money, percent, quantity } from './format';
 import { NumberField, ReportFields } from './ReportFields';
+import { Alert, Button } from './ui';
 import { reportValidationState } from './reportValidation';
 
 function tryCalculate<T>(calculate: () => T): T | null {
@@ -214,12 +215,12 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
     <div className="report-layout">
       <form className="panel" onSubmit={submit} noValidate>
         <h2>Daily Report</h2>
-        <p className="notice">Daily report data is invented sample data, not factory data.</p>
+        <Alert>Daily report data is invented sample data, not factory data.</Alert>
         <p><bdi>{reportProduct.label}</bdi></p>
         <ReportFields report={report} setReport={setReport} disabled={!editable} />
         <ValidationMessages complete={analysis.complete} issues={analysis.issues} />
         <div className="submit-row">
-          <button type="submit" disabled={!canSend}>Submit report</button>
+          <Button type="submit" disabled={!canSend}>Submit report</Button>
           {report.status === 'submitted' && <p role="status">Report submitted for this session.</p>}
         </div>
       </form>

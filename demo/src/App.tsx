@@ -8,6 +8,7 @@ import { costProduct } from './catalog';
 import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
 import { money, quantity } from './format';
+import { Badge, Button, Card, DataTable, Field, Stat } from './ui';
 
 const tabs = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -78,23 +79,20 @@ function Dashboard({ products }: { products: readonly CostedProduct[] }) {
     ['Highest standard cost', maximum],
   ];
   return (
-    <div className="panel">
+    <Card>
       <div className="section-heading">
         <h2>Dashboard</h2>
         <p>Standard costs in SAR per m²</p>
       </div>
       <dl className="metrics">
         {metrics.map(([label, value]) => (
-          <div className="metric" key={label}>
-            <dt>{label}</dt>
-            <dd><bdi>{value}</bdi></dd>
-          </div>
+          <Stat key={label} label={label} value={<bdi>{value}</bdi>} />
         ))}
       </dl>
       {totals.length < products.length && (
         <p className="notice notice-warning">Some products could not be costed. See Standard Costs for the affected rows.</p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -107,7 +105,7 @@ interface StandardTableProps {
 
 function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }: StandardTableProps) {
   return (
-    <div className="panel">
+    <Card>
       <div className="toolbar">
         <div className="section-heading">
           <h2>Standard Costs</h2>
@@ -116,8 +114,7 @@ function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }
         <label><input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.target.checked)} /> Link overhead to production</label>
       </div>
       {products.length === 0 ? <p>No products are available.</p> : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Standard costs table">
-          <table aria-label="Standard cost by product">
+        <DataTable label="Standard costs table">
             <thead>
               <tr><th scope="col">Product</th>{breakdown.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr>
             </thead>
@@ -125,9 +122,9 @@ function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }
               {products.map(({ product, cost }, index) => (
                 <tr key={index}>
                   <th scope="row">
-                    <button type="button" onClick={() => onOpenProduct(index)}>
+                    <Button variant="quiet" onClick={() => onOpenProduct(index)}>
                       <bdi>{product.label}</bdi> · <bdi>{product.code}</bdi>
-                    </button>
+                    </Button>
                   </th>
                   {cost === null
                     ? <td colSpan={breakdown.length}>Standard cost unavailable.</td>
@@ -135,10 +132,9 @@ function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </DataTable>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -147,24 +143,24 @@ function ProductCard({ products, index, onSelect }: {
 }) {
   const selected = products[index];
   return (
-    <div className="panel">
+    <Card>
       <div className="toolbar">
         <div className="section-heading">
           <h2>Product Card</h2>
           <p>Cost breakdown in SAR per m²</p>
         </div>
         {selected && (
-          <label>Product
+          <Field label="Product">
             <select value={index} onChange={(event) => onSelect(Number(event.target.value))}>
               {products.map(({ product }, i) => (
                 <option key={i} value={i}>{`\u2068${product.label}\u2069 · \u2068${product.code}\u2069`}</option>
               ))}
             </select>
-          </label>
+          </Field>
         )}
       </div>
       {selected ? <ProductDetails {...selected} /> : <p>No products are available.</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -200,7 +196,7 @@ export function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="site-brand"><span className="brand-mark" aria-hidden="true" /><h1>Production Costing</h1></div>
-        {catalog.sample && <p className="notice notice-warning" role="status">Sample data (invented)</p>}
+        {catalog.sample && <Badge tone="warning" role="status">Sample data (invented)</Badge>}
       </header>
       <nav className="app-nav" aria-label="Production costing">
         {tabs.map(({ id, label }) => (
