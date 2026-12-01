@@ -4,12 +4,13 @@ import { isIsoDate } from '../../src/engine/guard';
 import { dec } from '../../src/engine/money';
 import { marginAtPrice } from '../../src/engine/pricing';
 import type { DailyReport } from '../../src/engine/types';
-import { canEdit, canSubmit, validateReport, type Issue } from '../../src/engine/validateReport';
+import { canEdit, canSubmit, validateReport } from '../../src/engine/validateReport';
 import { conversionVariances, materialVariances, standardQuantities, type MaterialVarianceResult } from '../../src/engine/variances';
 import { costProduct } from './catalog';
 import { reportProduct, sampleCosts, sampleMappings, samplePrices, sampleReport } from './data/sample';
 import { money, percent, quantity } from './format';
 import { NumberField, ReportFields } from './ReportFields';
+import { reportValidationState } from './reportValidation';
 
 function tryCalculate<T>(calculate: () => T): T | null {
   try {
@@ -64,12 +65,15 @@ function analyzeReport(report: DailyReport, linkedOverhead: boolean) {
 
 type ReportAnalysis = ReturnType<typeof analyzeReport>;
 
-function ValidationMessages({ issues }: { issues: Issue[] | null }) {
+function ValidationMessages({ complete, issues }: Pick<ReportAnalysis, 'complete' | 'issues'>) {
+  const state = reportValidationState(complete, issues);
+
   return (
     <section aria-live="polite" aria-label="Report validation">
       <h3>Report validation</h3>
-      {issues === null && <p className="notice notice-warning">Review the report date and required fields to finish validation.</p>}
-      {issues?.length === 0 && <p className="notice notice-success">The report passed validation.</p>}
+      {state === 'incomplete' && <p className="notice notice-warning">Complete the required fields to finish validation.</p>}
+      {state === 'unavailable' && <p className="notice notice-warning">Review the report date and required fields to finish validation.</p>}
+      {state === 'valid' && <p className="notice notice-success">The report passed validation.</p>}
       {issues && issues.length > 0 && (
         <ul className="issue-list">
           {issues.map(({ code, severity, path, message }, index) => (
@@ -211,7 +215,7 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
         <h2>Daily Report</h2>
         <p><bdi>{reportProduct.label}</bdi></p>
         <ReportFields report={report} setReport={setReport} disabled={!editable} />
-        <ValidationMessages issues={analysis.issues} />
+        <ValidationMessages complete={analysis.complete} issues={analysis.issues} />
         <div className="submit-row">
           <button type="submit" disabled={!canSend}>Submit report</button>
           {report.status === 'submitted' && <p role="status">Report submitted for this session.</p>}
