@@ -1,185 +1,49 @@
-import Decimal from 'decimal.js';
 import { useEffect, useMemo, useState } from 'react';
-import { sum } from '../../src/engine/money';
-import type { StandardCostResult } from '../../src/engine/types';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
-import { costProduct } from './catalog';
+import { AppShell, type CatalogSource, type Page } from './AppShell';
+import { costCatalog } from './catalog';
+import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
-import { money, quantity } from './format';
+import { ProductCard } from './ProductCard';
+import { StandardCosts } from './StandardCosts';
+import { Card } from './ui';
 
-const tabs = [
-  { id: 'dashboard', label: 'لوحة التحكم' },
-  { id: 'standard', label: 'التكلفة المعيارية' },
-  { id: 'product', label: 'بطاقة المنتج' },
-  { id: 'daily', label: 'التقرير اليومي' },
-] as const;
-
-type Tab = (typeof tabs)[number]['id'];
-
-const breakdown = [
-  ['rmCost', 'المواد الخام'],
-  ['rmWithWaste', 'المواد مع الفاقد'],
-  ['labor', 'العمالة'],
-  ['consumables', 'المستهلكات'],
-  ['depreciation', 'الإهلاك'],
-  ['overhead', 'المصاريف'],
-  ['totalCost', 'إجمالي التكلفة'],
-  ['price', 'السعر المقترح'],
-  ['margin', 'الهامش'],
-] as const satisfies readonly (readonly [keyof StandardCostResult, string])[];
-
-interface CostedProduct {
-  product: MixProduct;
-  cost: StandardCostResult | null;
+interface Catalog {
+  products: readonly MixProduct[];
+  source: CatalogSource;
 }
 
+const sampleCatalog: Catalog = { products: sampleProducts, source: 'sample' };
+const development = import.meta.env?.DEV;
+
 function useCatalog() {
-  const [fixtureProducts, setFixtureProducts] = useState<readonly MixProduct[] | null>(null);
+  const [catalog, setCatalog] = useState<Catalog>(development ? { products: [], source: 'loading' } : sampleCatalog);
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!development) return;
     const request = new AbortController();
     async function loadFixture() {
+      let next = sampleCatalog;
       try {
         const response = await fetch('/api/mix', { signal: request.signal });
-        if (!response.ok) return;
-        const fixture = parseMixFixture(await response.json());
-        if (!request.signal.aborted) setFixtureProducts(fixture.products);
+        if (response.ok) {
+          const fixture = parseMixFixture(await response.json());
+          next = { products: fixture.products, source: 'local' };
+        }
       } catch {
         // Keep the sample catalog when the local fixture cannot be loaded.
       }
+      if (!request.signal.aborted) setCatalog(next);
     }
     void loadFixture();
     return () => request.abort();
   }, []);
-  return { products: fixtureProducts ?? sampleProducts, sample: fixtureProducts === null };
-}
-
-function costCatalog(products: readonly MixProduct[], linkedOverhead: boolean): CostedProduct[] {
-  return products.map((product) => {
-    try {
-      return { product, cost: costProduct(product, linkedOverhead) };
-    } catch {
-      return { product, cost: null };
-    }
-  });
-}
-
-function Dashboard({ products }: { products: readonly CostedProduct[] }) {
-  const totals = products.flatMap(({ cost }) => cost === null ? [] : [cost.totalCost]);
-  const average = totals.length ? money(sum(totals).div(totals.length)) : '—';
-  const minimum = totals.length ? money(Decimal.min(...totals)) : '—';
-  const maximum = totals.length ? money(Decimal.max(...totals)) : '—';
-  const metrics = [
-    ['عدد المنتجات', quantity(products.length)],
-    ['متوسط التكلفة المعيارية', average],
-    ['أقل تكلفة معيارية', minimum],
-    ['أعلى تكلفة معيارية', maximum],
-  ];
-  return (
-    <div className="panel">
-      <div className="section-heading">
-        <h2>لوحة التحكم</h2>
-        <p>التكلفة المعيارية بالريال لكل متر مربع</p>
-      </div>
-      <dl className="metrics">
-        {metrics.map(([label, value]) => (
-          <div className="metric" key={label}>
-            <dt>{label}</dt>
-            <dd><bdi>{value}</bdi></dd>
-          </div>
-        ))}
-      </dl>
-      {totals.length < products.length && (
-        <p className="notice notice-warning">تعذّر حساب تكلفة بعض المنتجات. تظهر تفاصيلها في جدول التكلفة المعيارية.</p>
-      )}
-    </div>
-  );
-}
-
-interface StandardTableProps {
-  products: readonly CostedProduct[];
-  linkedOverhead: boolean;
-  onLinkChange: (enabled: boolean) => void;
-  onOpenProduct: (index: number) => void;
-}
-
-function StandardTable({ products, linkedOverhead, onLinkChange, onOpenProduct }: StandardTableProps) {
-  return (
-    <div className="panel">
-      <div className="toolbar">
-        <div className="section-heading">
-          <h2>التكلفة المعيارية</h2>
-          <p>جميع القيم بالريال لكل متر مربع</p>
-        </div>
-        <label><input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.target.checked)} /> ربط المصاريف بالإنتاج</label>
-      </div>
-      {products.length === 0 ? <p>لا توجد منتجات في القائمة.</p> : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="جدول التكلفة المعيارية">
-          <table aria-label="التكلفة المعيارية حسب المنتج">
-            <thead>
-              <tr><th scope="col">المنتج</th>{breakdown.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr>
-            </thead>
-            <tbody>
-              {products.map(({ product, cost }, index) => (
-                <tr key={index}>
-                  <th scope="row"><button type="button" onClick={() => onOpenProduct(index)}>{product.label}</button></th>
-                  {cost === null
-                    ? <td colSpan={breakdown.length}>تعذّر حساب تكلفة المنتج.</td>
-                    : breakdown.map(([key]) => <td key={key}><bdi>{money(cost[key])}</bdi></td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ProductCard({ products, index, onSelect }: {
-  products: readonly CostedProduct[]; index: number; onSelect: (index: number) => void;
-}) {
-  const selected = products[index];
-  return (
-    <div className="panel">
-      <div className="toolbar">
-        <div className="section-heading">
-          <h2>بطاقة المنتج</h2>
-          <p>تفاصيل التكلفة بالريال لكل متر مربع</p>
-        </div>
-        {selected && (
-          <label>المنتج
-            <select value={index} onChange={(event) => onSelect(Number(event.target.value))}>
-              {products.map(({ product }, i) => <option key={i} value={i}>{product.label}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-      {selected ? <ProductDetails {...selected} /> : <p>لا توجد منتجات في القائمة.</p>}
-    </div>
-  );
-}
-
-function ProductDetails({ product, cost }: CostedProduct) {
-  return (
-    <>
-      <h3>{product.label}</h3>
-      <p><bdi>{product.code}</bdi> · {product.description}</p>
-      {cost === null ? <p className="notice notice-error">تعذّر حساب تكلفة المنتج.</p> : (
-        <dl className="cost-card-list">
-          {breakdown.map(([key, label]) => (
-            <div key={key}><dt>{label}</dt><dd><bdi>{money(cost[key])}</bdi></dd></div>
-          ))}
-        </dl>
-      )}
-    </>
-  );
+  return catalog;
 }
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('dashboard');
+  const [tab, setTab] = useState<Page>('dashboard');
   const [linkedOverhead, setLinkedOverhead] = useState(false);
   const [productIndex, setProductIndex] = useState(0);
   const catalog = useCatalog();
@@ -191,27 +55,20 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="site-brand"><span className="brand-mark" aria-hidden="true" /><h1>تكاليف الإنتاج</h1></div>
-        {catalog.sample && <p className="notice notice-warning" role="status">بيانات تجريبية (مخترعة)</p>}
-      </header>
-      <nav className="app-nav" aria-label="أقسام التكاليف">
-        {tabs.map(({ id, label }) => (
-          <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
-        ))}
-      </nav>
-      <main>
-        <section hidden={tab !== 'dashboard'}><Dashboard products={products} /></section>
-        <section hidden={tab !== 'standard'}>
-          <StandardTable products={products} linkedOverhead={linkedOverhead}
-            onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
-        </section>
-        <section hidden={tab !== 'product'}>
-          <ProductCard products={products} index={products[productIndex] ? productIndex : 0} onSelect={setProductIndex} />
-        </section>
-        <section hidden={tab !== 'daily'}><DailyReportView linkedOverhead={linkedOverhead} /></section>
-      </main>
-    </div>
+    <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
+      {catalog.source === 'loading' && tab !== 'daily' && <Card aria-busy="true"><p>Loading product data…</p></Card>}
+      <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
+        <Dashboard products={products} onOpenProduct={openProduct} />
+      </section>
+      <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
+        <StandardCosts products={products} linkedOverhead={linkedOverhead}
+          onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
+      </section>
+      <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">
+        <ProductCard products={products} index={products[productIndex] ? productIndex : 0}
+          onSelect={setProductIndex} onBack={() => setTab('standard')} />
+      </section>
+      <section hidden={tab !== 'daily'} data-screen="daily"><DailyReportView linkedOverhead={linkedOverhead} /></section>
+    </AppShell>
   );
 }

@@ -1,0 +1,25 @@
+.product-actions { align-items: end; }
+.product-tools { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); min-inline-size: 0; }
+.product-tools .field { min-inline-size: min(100%, 14rem); max-inline-size: min(100%, 22rem); }
+.product-overview h2, .recipe-name { white-space: normal; overflow-wrap: anywhere; }
+.product-code { color: var(--muted); font-size: var(--text-md); font-weight: var(--weight-bold); }
+.product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+
+@media (max-width: 65rem) {
+  .product-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  @page { margin: 14mm; }
+  :root { background: var(--surface); }
+  .erp-sidebar, .erp-topbar, .skip-link, .product-actions { display: none !important; }
+  .erp-shell, .erp-workspace { display: block; min-height: 0; }
+  .erp-content { display: block; padding: 0; margin: 0; max-width: none; }
+  .product-view, .product-grid { display: block; }
+  .product-view .panel { box-shadow: none; margin-block-end: var(--space-4); padding: var(--space-3); }
+  .product-view .table-scroll { overflow: visible; max-height: none; }
+  .product-view :is(.composition-bar, .composition-legend .segment) { print-color-adjust: exact; }
+  .product-view h2 { break-after: avoid; }
+  .product-view tr, .product-view .metrics { break-inside: avoid; }
+  .product-view thead { display: table-header-group; }
+}

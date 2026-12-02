@@ -33,5 +33,5 @@ const mixFixture: Plugin = {
 export default defineConfig({
   envDir: false,
   plugins: [react(), mixFixture],
-  server: { fs: { allow: ['..'] } },
+  server: { fs: { allow: ['.', '../src', '../node_modules'] } },
 });

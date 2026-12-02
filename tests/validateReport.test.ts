@@ -28,35 +28,35 @@ describe('validateReport', () => {
   });
 
   const cases: [Issue, Partial<DailyReport>, Partial<ValidationContext>?][] = [
-    [{ code: 'REPORT_LOCKED', severity: 'error', path: 'status', message: 'التقرير معتمد ولا يمكن تعديله؛ استخدم قيد عكس' },
+    [{ code: 'REPORT_LOCKED', severity: 'error', path: 'status', message: 'The report is approved and locked. Create a reversal entry to make a correction.' },
       { status: 'approved' }],
-    [{ code: 'INVALID_PLATES', severity: 'error', path: 'plates', message: 'عدد الألواح غير صالح' },
+    [{ code: 'INVALID_PLATES', severity: 'error', path: 'plates', message: 'Enter valid production plate details.' },
       { plates: 2.5 }, { cementKgPerM2Range: [0, 1000] }],
-    [{ code: 'PLATES_EXCEED_DAY_TOTAL', severity: 'error', path: 'plates', message: 'عدد ألواح المنتج أكبر من مجموع ألواح اليوم' },
+    [{ code: 'PLATES_EXCEED_DAY_TOTAL', severity: 'error', path: 'plates', message: 'Product plates cannot exceed the daily plate total.' },
       { dayTotalPlates: 9 }],
-    [{ code: 'AREA_NOT_FROM_PLATES', severity: 'error', path: 'declaredAreaM2', message: 'المساحة المعلنة لا تساوي عدد الألواح × مساحة اللوح' },
+    [{ code: 'AREA_NOT_FROM_PLATES', severity: 'error', path: 'declaredAreaM2', message: 'The declared area must equal the plate count multiplied by the area per plate.' },
       { declaredAreaM2: 20.02 }],
-    [{ code: 'NO_MATERIALS', severity: 'error', path: 'materials', message: 'لا توجد مواد مسجلة في التقرير' },
+    [{ code: 'NO_MATERIALS', severity: 'error', path: 'materials', message: 'Add materials to the report.' },
       { materials: [] }, { cementKgPerM2Range: [0, 40] }],
-    [{ code: 'NO_PRICE', severity: 'error', path: 'materials[1].material', message: 'لا يوجد سعر لهذه المادة في تاريخ التقرير' },
+    [{ code: 'NO_PRICE', severity: 'error', path: 'materials[1].material', message: 'No price is available for this material on the report date.' },
       {}, { prices: ctx.prices.slice(0, 1) }],
-    [{ code: 'UNMAPPED_MATERIAL', severity: 'warning', path: 'materials[1].material', message: 'مادة غير مربوطة بأي سطر في الوصفة' },
+    [{ code: 'UNMAPPED_MATERIAL', severity: 'warning', path: 'materials[1].material', message: 'Map this material to a recipe row.' },
       {}, { mappings: ctx.mappings.slice(0, 1) }],
-    [{ code: 'TOTAL_MISMATCH', severity: 'error', path: 'declaredMaterialKgTotal', message: 'مجموع كميات المواد لا يطابق المجموع المعلن' },
+    [{ code: 'TOTAL_MISMATCH', severity: 'error', path: 'declaredMaterialKgTotal', message: 'The material quantities differ from the declared total.' },
       { declaredMaterialKgTotal: 400.02 }],
-    [{ code: 'DOWNTIME_EXCEEDS_SHIFT', severity: 'error', path: 'downtimeMin', message: 'وقت التوقف أكبر من مدة الوردية' },
+    [{ code: 'DOWNTIME_EXCEEDS_SHIFT', severity: 'error', path: 'downtimeMin', message: 'Downtime must fall within the shift duration.' },
       { downtimeMin: 101 }],
-    [{ code: 'SCRAP_MISSING_UNIT', severity: 'error', path: 'scrap[0].unit', message: 'وحدة الهالك غير محددة' },
+    [{ code: 'SCRAP_MISSING_UNIT', severity: 'error', path: 'scrap[0].unit', message: 'Choose a unit for the scrap quantity.' },
       { scrap: [{ qty: 2, unit: null, reason: 'cracked' }] }],
-    [{ code: 'SCRAP_MISSING_REASON', severity: 'error', path: 'scrap[0].reason', message: 'سبب الهالك غير مذكور' },
+    [{ code: 'SCRAP_MISSING_REASON', severity: 'error', path: 'scrap[0].reason', message: 'Enter a reason for the scrap.' },
       { scrap: [{ qty: 2, unit: 'plate', reason: '  ' }] }],
-    [{ code: 'USAGE_OUT_OF_TOLERANCE_NO_COMMENT', severity: 'error', path: 'materials', message: 'الاستهلاك خارج الحد المسموح ولا يوجد تعليق' },
+    [{ code: 'USAGE_OUT_OF_TOLERANCE_NO_COMMENT', severity: 'error', path: 'materials', message: 'Material usage for X is outside tolerance. Add a comment.' },
       { materials: [{ material: 'X', kg: 253, comment: ' ' }, { material: 'Y', kg: 160 }] }, { standardQty }],
-    [{ code: 'USAGE_OUT_OF_TOLERANCE', severity: 'warning', path: 'materials', message: 'الاستهلاك خارج الحد المسموح (يوجد تعليق)' },
+    [{ code: 'USAGE_OUT_OF_TOLERANCE', severity: 'warning', path: 'materials', message: 'Material usage for Y is outside tolerance. A comment is recorded.' },
       { materials: [{ material: 'X', kg: 240 }, { material: 'Y', kg: 177, comment: 'added to the mix' }] }, { standardQty }],
-    [{ code: 'CEMENT_RATE_OUT_OF_RANGE', severity: 'warning', path: 'materials', message: 'معدل الأسمنت لكل متر مربع خارج النطاق المعتاد' },
+    [{ code: 'CEMENT_RATE_OUT_OF_RANGE', severity: 'warning', path: 'materials', message: 'Cement usage per square meter is outside the usual range.' },
       {}, { cementKgPerM2Range: [16, 40] }],
-    [{ code: 'WEIGHT_OUT_OF_RANGE', severity: 'warning', path: 'materials', message: 'وزن المتر المربع خارج النطاق المتوقع' },
+    [{ code: 'WEIGHT_OUT_OF_RANGE', severity: 'warning', path: 'materials', message: 'Weight per square meter is outside the expected range.' },
       {}, { weightSpec: { expectedKgPerM2: 20 } }],
   ];
 
@@ -106,6 +106,29 @@ describe('validateReport', () => {
       .toEqual(['USAGE_OUT_OF_TOLERANCE_NO_COMMENT']);
   });
 
+  it('distinguishes usage errors by naming every mapped material in each row', () => {
+    const materials = [{ material: 'X', kg: 225 }, { material: 'Y', kg: 135 }];
+    const mappings = [
+      { recipeRow: 0, materials: ['X', 'Alternate X'], kind: 'cement' },
+      { recipeRow: 1, materials: ['Y', 'Alternate Y'], kind: 'other' },
+    ] as const;
+
+    const issues = validateReport({ ...report, materials }, { ...ctx, standardQty, mappings });
+
+    expect(issues.map(({ message }) => message)).toEqual([
+      'Material usage for X and Alternate X is outside tolerance. Add a comment.',
+      'Material usage for Y and Alternate Y is outside tolerance. Add a comment.',
+    ]);
+  });
+
+  it('keeps the usage message readable when a mapping contains no names', () => {
+    const mappings = [...ctx.mappings, { recipeRow: 2, materials: [], kind: 'other' }] as const;
+
+    const issues = validateReport(report, { ...ctx, mappings, standardQty: [{ recipeRow: 2, sq: 50 }] });
+
+    expect(issues.map(({ message }) => message)).toEqual(['Material usage is outside tolerance. Add a comment.']);
+  });
+
   it('uses total good area and counts overlapping cement names once', () => {
     const change = { scrap: [{ qty: 4, unit: 'm2', reason: 'cracked' }] } as const;
     const mappings = [...ctx.mappings, { recipeRow: 2, materials: ['X'], kind: 'cement' }] as const;
@@ -124,6 +147,20 @@ describe('validateReport', () => {
   it('flags weight below the lower limit', () => {
     expect(validateReport(report, { ...ctx, weightSpec: { expectedKgPerM2: 30 } }).map(({ code }) => code))
       .toEqual(['WEIGHT_OUT_OF_RANGE']);
+  });
+
+  it('skips the cement rate without a cement mapping while still checking the total weight', () => {
+    const mappings = [{ recipeRow: 1, kind: 'other', materials: ['X', 'Y'] }] as const;
+
+    expect(validateReport(report, { ...ctx, mappings, weightSpec: { expectedKgPerM2: 20 } }).map(({ code }) => code))
+      .toEqual(['WEIGHT_OUT_OF_RANGE']);
+  });
+
+  it('checks the cement rate when a cement mapping exists and the report has no cement', () => {
+    const materials = [{ material: 'Y', kg: 160 }];
+
+    expect(validateReport({ ...report, materials }, ctx).map(({ code }) => code))
+      .toEqual(['CEMENT_RATE_OUT_OF_RANGE']);
   });
 
   it('skips rate and weight checks if there is no usable good area', () => {

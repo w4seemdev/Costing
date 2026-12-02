@@ -1,15 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type Ref, type SetStateAction } from 'react';
 import { actualCost, scrapAreaM2 } from '../../src/engine/actualCost';
 import { isIsoDate } from '../../src/engine/guard';
 import { dec } from '../../src/engine/money';
 import { marginAtPrice } from '../../src/engine/pricing';
 import type { DailyReport } from '../../src/engine/types';
-import { canEdit, canSubmit, validateReport, type Issue } from '../../src/engine/validateReport';
-import { conversionVariances, materialVariances, standardQuantities, type MaterialVarianceResult } from '../../src/engine/variances';
+import { canEdit, canSubmit, validateReport } from '../../src/engine/validateReport';
+import { conversionVariances, materialVariances, standardQuantities } from '../../src/engine/variances';
 import { costProduct } from './catalog';
 import { reportProduct, sampleCosts, sampleMappings, samplePrices, sampleReport } from './data/sample';
-import { money, percent, quantity } from './format';
-import { NumberField, ReportFields } from './ReportFields';
+import { ReportFields, ReportIssueList } from './ReportFields';
+import { ReportResults } from './ReportResults';
+import { ReportStatus } from './ReportStatus';
+import { ReversalView } from './ReversalView';
+import { Alert, Button } from './ui';
+import { reportValidationState } from './reportValidation';
+import { approveReport, openReportReversal } from './reportWorkflow';
 
 function tryCalculate<T>(calculate: () => T): T | null {
   try {
@@ -64,164 +69,134 @@ function analyzeReport(report: DailyReport, linkedOverhead: boolean) {
 
 type ReportAnalysis = ReturnType<typeof analyzeReport>;
 
-function ValidationMessages({ issues }: { issues: Issue[] | null }) {
+function ValidationMessages({ complete, issues }: Pick<ReportAnalysis, 'complete' | 'issues'>) {
+  const state = reportValidationState(complete, issues);
+
   return (
-    <section aria-live="polite" aria-label="التحقق من التقرير">
-      <h3>التحقق من التقرير</h3>
-      {issues === null && <p className="notice notice-warning">راجع تاريخ التقرير والحقول المطلوبة لإتمام التحقق.</p>}
-      {issues?.length === 0 && <p className="notice notice-success">بيانات التقرير صالحة.</p>}
-      {issues && issues.length > 0 && (
-        <ul className="issue-list">
-          {issues.map(({ code, severity, path, message }, index) => (
-            <li className={`notice notice-${severity}`} key={`${code}-${path}-${index}`}>
-              <strong>{severity === 'error' ? 'خطأ' : 'تنبيه'}</strong> {message}
-            </li>
-          ))}
-        </ul>
-      )}
+    <section aria-live="polite" aria-label="Report validation">
+      <h3>Report validation</h3>
+      {state === 'incomplete' && <Alert tone="warning">Complete the required fields to finish validation.</Alert>}
+      {state === 'unavailable' && <Alert tone="warning">Review the report date and required fields to finish validation.</Alert>}
+      {state === 'valid' && <Alert tone="success">The report passed validation.</Alert>}
+      <ReportIssueList issues={issues ?? []} />
     </section>
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="metric">
-      <dt>{label}</dt>
-      <dd><bdi>{value}</bdi></dd>
-    </div>
-  );
-}
-
-function CostComparison({ complete, standard, actual }: Pick<ReportAnalysis, 'complete' | 'standard' | 'actual'>) {
-  const difference = standard && actual ? actual.perM2.total.minus(standard.totalCost) : null;
-  return (
-    <section className="panel">
-      <h2>مقارنة التكلفة لكل م²</h2>
-      <dl className="metrics">
-        <Metric label="التكلفة الفعلية" value={actual ? money(actual.perM2.total) : '—'} />
-        <Metric label="التكلفة المعيارية" value={standard ? money(standard.totalCost) : '—'} />
-        <Metric label="فرق التكلفة" value={difference ? money(difference) : '—'} />
-        <Metric label="المساحة الصالحة (م²)" value={actual ? quantity(actual.goodAreaM2) : '—'} />
-      </dl>
-      {(!actual || !standard) && (
-        <p className="notice notice-warning" role="status">
-          {complete ? 'تعذر حساب التكلفة. راجع بيانات التقرير.' : 'أكمل الحقول المطلوبة لعرض التكلفة.'}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function ValueCell({ children }: { children: string }) {
-  return <td><bdi>{children}</bdi></td>;
-}
-
-function MaterialVarianceTable({ material }: { material: MaterialVarianceResult | null }) {
-  return (
-    <section className="panel">
-      <h2>انحرافات المواد</h2>
-      {material ? (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="جدول انحرافات المواد">
-          <table>
-            <thead>
-              <tr>
-                {['المادة', 'معياري (كغ)', 'فعلي (كغ)', 'سعر معياري', 'سعر فعلي', 'الاستهلاك', 'فرق الكمية', 'السعر', 'الخلطة', 'المردود']
-                  .map((label) => <th key={label} scope="col">{label}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {material.rows.map((row) => (
-                <tr key={row.recipeRow}>
-                  <th scope="row">{reportProduct.recipe[row.recipeRow]?.name}</th>
-                  <ValueCell>{quantity(row.SQ)}</ValueCell><ValueCell>{quantity(row.AQ)}</ValueCell>
-                  <ValueCell>{money(row.SP)}</ValueCell><ValueCell>{money(row.AP)}</ValueCell><ValueCell>{money(row.usage)}</ValueCell>
-                  <ValueCell>{row.usagePct === null ? '—' : percent(row.usagePct)}</ValueCell>
-                  <ValueCell>{money(row.price)}</ValueCell><ValueCell>{money(row.mix)}</ValueCell><ValueCell>{money(row.yield)}</ValueCell>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row" colSpan={5}>المجموع</th>
-                <ValueCell>{money(material.totals.usage)}</ValueCell><td>—</td><ValueCell>{money(material.totals.price)}</ValueCell>
-                <ValueCell>{money(material.totals.mix)}</ValueCell><ValueCell>{money(material.totals.yield)}</ValueCell>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      ) : <p>تظهر انحرافات المواد عند اكتمال حساباتها.</p>}
-    </section>
-  );
-}
-
-function ConversionVariancePanel({ conversion }: Pick<ReportAnalysis, 'conversion'>) {
-  return (
-    <section className="panel">
-      <h2>انحرافات تكاليف التحويل</h2>
-      {conversion ? (
-        <dl className="metrics">
-          <Metric label="العمالة" value={money(conversion.labor)} />
-          <Metric label="المصاريف والإهلاك" value={money(conversion.overhead)} />
-          <Metric label="التعبئة" value={money(conversion.packaging)} />
-          <Metric label="تكلفة الهالك" value={money(conversion.scrapCost)} />
-        </dl>
-      ) : <p>تظهر انحرافات التحويل بعد حساب التكاليف.</p>}
-    </section>
-  );
-}
-
-interface MarginPanelProps extends Pick<ReportAnalysis, 'actual'> {
+interface OriginalReportProps {
+  report: DailyReport;
+  setReport: Dispatch<SetStateAction<DailyReport>>;
   salePrice: number;
   setSalePrice: (value: number) => void;
+  linkedOverhead: boolean;
+  headingRef: Ref<HTMLHeadingElement>;
+  hasReversal: boolean;
+  onReversal: () => void;
+  onReset: () => void;
 }
 
-function MarginPanel({ actual, salePrice, setSalePrice }: MarginPanelProps) {
-  const margin = actual === null ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, salePrice));
-  return (
-    <section className="panel">
-      <h2>هامش البيع</h2>
-      <NumberField label="سعر البيع لكل م²" value={salePrice} onChange={setSalePrice} />
-      {margin && (
-        <dl className="metrics">
-          <Metric label="الهامش لكل م²" value={money(margin.margin)} />
-          <Metric label="نسبة الهامش" value={percent(margin.marginPct)} />
-        </dl>
-      )}
-      {actual && !margin && <p className="notice notice-warning" role="status">أدخل سعر بيع أكبر من صفر.</p>}
-    </section>
-  );
-}
-
-export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean }) {
-  const [report, setReport] = useState(() => structuredClone(sampleReport));
-  const [salePrice, setSalePrice] = useState(20);
+function OriginalReport({
+  report, setReport, salePrice, setSalePrice, linkedOverhead, headingRef, hasReversal, onReversal, onReset,
+}: OriginalReportProps) {
   const analysis = analyzeReport(report, linkedOverhead);
+  const { actual } = analysis;
+  const margin = actual === null ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, salePrice));
   const editable = canEdit(report);
-  const canSend = editable && analysis.actual !== null && analysis.issues !== null && canSubmit(analysis.issues);
+  const canSend = editable && actual !== null && analysis.issues !== null && canSubmit(analysis.issues);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canSend) setReport((current) => ({ ...current, status: 'submitted' }));
+    if (canSend) setReport((current) => canEdit(current) ? { ...current, status: 'submitted' } : current);
   }
 
   return (
-    <div className="report-layout">
-      <form className="panel" onSubmit={submit} noValidate>
-        <h2>التقرير اليومي</h2>
-        <p>{reportProduct.label}</p>
-        <ReportFields report={report} setReport={setReport} disabled={!editable} />
-        <ValidationMessages issues={analysis.issues} />
-        <div className="submit-row">
-          <button type="submit" disabled={!canSend}>إرسال التقرير</button>
-          {report.status === 'submitted' && <p role="status">تم إرسال التقرير في هذه الجلسة.</p>}
+    <div className="daily-report">
+      <div className="report-heading">
+        <div className="report-heading-actions">
+          <h2 id="original-report" ref={headingRef} tabIndex={-1}><bdi>{reportProduct.label}</bdi> · <bdi>{reportProduct.code}</bdi></h2>
+          <Button variant="secondary" onClick={onReset}>Reset example</Button>
         </div>
-      </form>
-      <div className="report-results">
-        <CostComparison complete={analysis.complete} standard={analysis.standard} actual={analysis.actual} />
-        <MarginPanel actual={analysis.actual} salePrice={salePrice} setSalePrice={setSalePrice} />
-        <MaterialVarianceTable material={analysis.material} />
-        <ConversionVariancePanel conversion={analysis.conversion} />
+        <ReportStatus status={report.status} />
+      </div>
+      <Alert>Daily report data is invented sample data, not factory data.</Alert>
+      <div className="report-layout">
+        <form className="panel report-form" onSubmit={submit} noValidate>
+          <h2>Report inputs</h2>
+          <ValidationMessages complete={analysis.complete} issues={analysis.issues} />
+          <ReportFields report={report} setReport={setReport} disabled={!editable} issues={analysis.issues ?? []} />
+          <div className="submit-row">
+            {editable && <Button type="submit" disabled={!canSend}>Submit report</Button>}
+            {report.status === 'submitted' && <Button onClick={() => setReport(approveReport)}>Approve report</Button>}
+            {report.status === 'approved' && (
+              <Button onClick={onReversal}>{hasReversal ? 'View reversal entry' : 'Create reversal entry'}</Button>
+            )}
+            {report.status === 'submitted' && <p role="status">Report submitted for this session.</p>}
+            {report.status === 'approved' && <p role="status">Report approved for this session.</p>}
+          </div>
+        </form>
+        <ReportResults {...analysis} margin={margin} salePrice={salePrice} setSalePrice={setSalePrice} />
       </div>
     </div>
+  );
+}
+
+function useReportFocus(showReversal: boolean) {
+  const originalHeading = useRef<HTMLHeadingElement>(null);
+  const reversalView = useRef<HTMLDivElement>(null);
+  const restoreOriginalFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (showReversal) {
+      reversalView.current?.focus();
+    } else if (restoreOriginalFocus.current) {
+      originalHeading.current?.focus();
+      restoreOriginalFocus.current = false;
+    }
+  }, [showReversal]);
+
+  return { originalHeading, reversalView, restoreOriginalFocus };
+}
+
+const sampleSalePrice = 20;
+
+export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean }) {
+  const [report, setReport] = useState(() => structuredClone(sampleReport));
+  const [salePrice, setSalePrice] = useState(sampleSalePrice);
+  const [reversal, setReversal] = useState<DailyReport | null>(null);
+  const [showReversal, setShowReversal] = useState(false);
+  const { originalHeading, reversalView, restoreOriginalFocus } = useReportFocus(showReversal);
+
+  function showReversalEntry() {
+    const entry = openReportReversal(report, reversal);
+    if (entry === null) return;
+    setReversal(entry);
+    setShowReversal(true);
+  }
+
+  function showOriginalReport() {
+    restoreOriginalFocus.current = true;
+    setShowReversal(false);
+  }
+
+  function resetExample() {
+    setReport(structuredClone(sampleReport));
+    setSalePrice(sampleSalePrice);
+    setReversal(null);
+    if (showReversal) showOriginalReport();
+  }
+
+  if (showReversal && reversal !== null) {
+    return (
+      <div className="daily-report" ref={reversalView} tabIndex={-1} role="region" aria-label="Reversal entry">
+        <Alert>Daily report data is invented sample data, not factory data.</Alert>
+        <ReversalView report={reversal} onBack={showOriginalReport} onReset={resetExample} />
+      </div>
+    );
+  }
+
+  return (
+    <OriginalReport report={report} setReport={setReport} salePrice={salePrice} setSalePrice={setSalePrice}
+      linkedOverhead={linkedOverhead} headingRef={originalHeading} hasReversal={reversal !== null}
+      onReversal={showReversalEntry} onReset={resetExample} />
   );
 }

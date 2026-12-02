@@ -13,24 +13,27 @@ export interface ValidationContext {
 }
 
 const rules = {
-  REPORT_LOCKED: ['error', 'التقرير معتمد ولا يمكن تعديله؛ استخدم قيد عكس'],
-  INVALID_PLATES: ['error', 'عدد الألواح غير صالح'],
-  PLATES_EXCEED_DAY_TOTAL: ['error', 'عدد ألواح المنتج أكبر من مجموع ألواح اليوم'],
-  AREA_NOT_FROM_PLATES: ['error', 'المساحة المعلنة لا تساوي عدد الألواح × مساحة اللوح'],
-  NO_MATERIALS: ['error', 'لا توجد مواد مسجلة في التقرير'],
-  NO_PRICE: ['error', 'لا يوجد سعر لهذه المادة في تاريخ التقرير'],
-  UNMAPPED_MATERIAL: ['warning', 'مادة غير مربوطة بأي سطر في الوصفة'],
-  TOTAL_MISMATCH: ['error', 'مجموع كميات المواد لا يطابق المجموع المعلن'],
-  DOWNTIME_EXCEEDS_SHIFT: ['error', 'وقت التوقف أكبر من مدة الوردية'],
-  SCRAP_MISSING_UNIT: ['error', 'وحدة الهالك غير محددة'],
-  SCRAP_MISSING_REASON: ['error', 'سبب الهالك غير مذكور'],
-  USAGE_OUT_OF_TOLERANCE_NO_COMMENT: ['error', 'الاستهلاك خارج الحد المسموح ولا يوجد تعليق'],
-  USAGE_OUT_OF_TOLERANCE: ['warning', 'الاستهلاك خارج الحد المسموح (يوجد تعليق)'],
-  CEMENT_RATE_OUT_OF_RANGE: ['warning', 'معدل الأسمنت لكل متر مربع خارج النطاق المعتاد'],
-  WEIGHT_OUT_OF_RANGE: ['warning', 'وزن المتر المربع خارج النطاق المتوقع'],
+  REPORT_LOCKED: ['error', 'The report is approved and locked. Create a reversal entry to make a correction.'],
+  INVALID_PLATES: ['error', 'Enter valid production plate details.'],
+  PLATES_EXCEED_DAY_TOTAL: ['error', 'Product plates cannot exceed the daily plate total.'],
+  AREA_NOT_FROM_PLATES: ['error', 'The declared area must equal the plate count multiplied by the area per plate.'],
+  NO_MATERIALS: ['error', 'Add materials to the report.'],
+  NO_PRICE: ['error', 'No price is available for this material on the report date.'],
+  UNMAPPED_MATERIAL: ['warning', 'Map this material to a recipe row.'],
+  TOTAL_MISMATCH: ['error', 'The material quantities differ from the declared total.'],
+  DOWNTIME_EXCEEDS_SHIFT: ['error', 'Downtime must fall within the shift duration.'],
+  SCRAP_MISSING_UNIT: ['error', 'Choose a unit for the scrap quantity.'],
+  SCRAP_MISSING_REASON: ['error', 'Enter a reason for the scrap.'],
+  USAGE_OUT_OF_TOLERANCE_NO_COMMENT: ['error', 'Add a comment.'],
+  USAGE_OUT_OF_TOLERANCE: ['warning', 'A comment is recorded.'],
+  CEMENT_RATE_OUT_OF_RANGE: ['warning', 'Cement usage per square meter is outside the usual range.'],
+  WEIGHT_OUT_OF_RANGE: ['warning', 'Weight per square meter is outside the expected range.'],
 } as const;
 
 export type IssueCode = keyof typeof rules;
+type UsageIssueCode = 'USAGE_OUT_OF_TOLERANCE_NO_COMMENT' | 'USAGE_OUT_OF_TOLERANCE';
+
+const materialListFormat = new Intl.ListFormat('en-US');
 
 export interface Issue {
   code: IssueCode;
@@ -39,9 +42,15 @@ export interface Issue {
   message: string;
 }
 
-function issue(code: IssueCode, path: string): Issue {
+function issue(code: Exclude<IssueCode, UsageIssueCode>, path: string): Issue {
   const [severity, message] = rules[code];
   return { code, severity, path, message };
+}
+
+function usageIssue(code: UsageIssueCode, materials: readonly string[]): Issue {
+  const [severity, detail] = rules[code];
+  const subject = materials.length === 0 ? 'Material usage' : `Material usage for ${materialListFormat.format(materials)}`;
+  return { code, severity, path: 'materials', message: `${subject} is outside tolerance. ${detail}` };
 }
 
 function invalidProductionField(report: Readonly<DailyReport>): string | undefined {
@@ -110,9 +119,9 @@ function usageIssues(report: Readonly<DailyReport>, ctx: Readonly<ValidationCont
     const tolerance = mapping.kind === 'cement' ? 0.05 : 0.1;
     if (!delta.gt(dec(sq).times(tolerance))) continue;
     if (mapped.some(({ comment }) => Boolean(comment?.trim()))) {
-      warnings.push(issue('USAGE_OUT_OF_TOLERANCE', 'materials'));
+      warnings.push(usageIssue('USAGE_OUT_OF_TOLERANCE', mapping.materials));
     } else {
-      errors.push(issue('USAGE_OUT_OF_TOLERANCE_NO_COMMENT', 'materials'));
+      errors.push(usageIssue('USAGE_OUT_OF_TOLERANCE_NO_COMMENT', mapping.materials));
     }
   }
   return [...errors, ...warnings];
@@ -124,11 +133,14 @@ function rateIssues(report: Readonly<DailyReport>, ctx: Readonly<ValidationConte
   if (!goodArea.isFinite() || goodArea.lte(0)) return [];
 
   const issues: Issue[] = [];
-  const cementNames = materialNames(ctx.mappings.filter(({ kind }) => kind === 'cement'));
-  const cementKg = sum(report.materials.filter(({ material }) => cementNames.has(material)).map(({ kg }) => dec(kg)));
-  const [min, max] = ctx.cementKgPerM2Range ?? [10, 40];
-  if (cementKg.lt(goodArea.times(min)) || cementKg.gt(goodArea.times(max))) {
-    issues.push(issue('CEMENT_RATE_OUT_OF_RANGE', 'materials'));
+  const cementMappings = ctx.mappings.filter(({ kind }) => kind === 'cement');
+  if (cementMappings.length > 0) {
+    const cementNames = materialNames(cementMappings);
+    const cementKg = sum(report.materials.filter(({ material }) => cementNames.has(material)).map(({ kg }) => dec(kg)));
+    const [min, max] = ctx.cementKgPerM2Range ?? [10, 40];
+    if (cementKg.lt(goodArea.times(min)) || cementKg.gt(goodArea.times(max))) {
+      issues.push(issue('CEMENT_RATE_OUT_OF_RANGE', 'materials'));
+    }
   }
   if (ctx.weightSpec !== undefined) {
     const expected = goodArea.times(ctx.weightSpec.expectedKgPerM2);
