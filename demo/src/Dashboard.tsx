@@ -59,6 +59,7 @@ export function Dashboard({ products, onOpenProduct }: {
             <p>Mean component costs in SAR/m²</p>
           </div>
           <CostComposition segments={model.segments} />
+          {model.segments.length > 0 && <p>Figures are rounded for display.</p>}
         </Card>
       </div>
     </div>

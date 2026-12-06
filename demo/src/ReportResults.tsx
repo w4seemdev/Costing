@@ -3,7 +3,7 @@ import type { marginAtPrice } from '../../src/engine/pricing';
 import type { StandardCostResult } from '../../src/engine/types';
 import type { conversionVariances, MaterialVarianceResult } from '../../src/engine/variances';
 import { reportProduct } from './data/sample';
-import { money, percent, quantity } from './format';
+import { money, percent, quantity, varianceMoney } from './format';
 import { NumberField } from './ReportFields';
 import { costVariancePresentation } from './reportPresentation';
 import { Alert, Card, DataTable, Stat } from './ui';
@@ -24,18 +24,18 @@ const unavailable = '—';
 function CostComparison({ complete, standard, actual }: Pick<ReportResultsProps, 'complete' | 'standard' | 'actual'>) {
   const difference = standard && actual ? actual.perM2.total.minus(standard.totalCost) : null;
   const variance = difference === null ? null : costVariancePresentation(difference);
-  const formattedDifference = difference === null ? unavailable : money(difference);
-  const signedDifference = formattedDifference === unavailable ? unavailable : `${variance?.prefix ?? ''}${formattedDifference}`;
 
   return (
     <Card className="report-summary">
       <h2>Actual vs. standard cost per m²</h2>
       <dl className="metrics">
-        <Stat label="Actual cost (SAR)" value={actual ? money(actual.perM2.total) : unavailable} />
-        <Stat label="Standard cost (SAR)" value={standard ? money(standard.totalCost) : unavailable} />
-        <Stat label="Cost difference (SAR)" value={signedDifference} detail={variance?.detail} tone={variance?.tone ?? 'neutral'} />
+        <Stat label="Actual cost (SAR/m²)" value={actual ? money(actual.perM2.total) : unavailable} />
+        <Stat label="Standard cost (SAR/m²)" value={standard ? money(standard.totalCost) : unavailable} />
+        <Stat label="Cost difference (SAR/m²)" value={difference === null ? unavailable : varianceMoney(difference)}
+          detail={variance?.detail} tone={variance?.tone ?? 'neutral'} />
         <Stat label="Good production area (m²)" value={actual ? quantity(actual.goodAreaM2) : unavailable} />
       </dl>
+      {difference !== null && <p>Figures are rounded for display.</p>}
       {(!actual || !standard) && (
         <Alert tone="warning" role="status">
           {complete ? 'Cost calculation is unavailable. Review the report inputs.' : 'Complete the required fields to calculate costs.'}
@@ -87,6 +87,7 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
           </tfoot>
         </DataTable>
       ) : <p>Material variances require a calculated actual cost.</p>}
+      {material && <p>Figures are rounded for display.</p>}
     </Card>
   );
 }
@@ -94,15 +95,16 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
 function ConversionVariancePanel({ conversion }: Pick<ReportResultsProps, 'conversion'>) {
   return (
     <Card>
-      <h2>Conversion variances (SAR)</h2>
+      <h2>Conversion variances and scrap cost (SAR)</h2>
       {conversion ? (
         <dl className="metrics">
-          <Stat label="Labor" value={money(conversion.labor)} />
-          <Stat label="Overhead and depreciation" value={money(conversion.overhead)} />
-          <Stat label="Packaging" value={money(conversion.packaging)} />
+          <Stat label="Labor variance" value={money(conversion.labor)} />
+          <Stat label="Overhead and depreciation variance" value={money(conversion.overhead)} />
+          <Stat label="Packaging variance" value={money(conversion.packaging)} />
           <Stat label="Scrap cost" value={money(conversion.scrapCost)} />
         </dl>
       ) : <p>Conversion variances require both actual and standard costs.</p>}
+      {conversion && <p>Scrap cost values lost production at standard cost and is shown separately from the cost difference.</p>}
     </Card>
   );
 }

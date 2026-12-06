@@ -63,6 +63,7 @@ function Breakdown({ cost }: Pick<CostedProduct, 'cost'>) {
       </Card>
       <Card>
         <h2>Cost breakdown</h2>
+        <p>The raw materials figure shows cost before waste. Total cost uses materials with waste.</p>
         <DataTable label="Product cost breakdown">
           <thead><tr><th scope="col">Component</th><th scope="col" className="amount-cell">SAR/m²</th></tr></thead>
           <tbody>
@@ -71,6 +72,7 @@ function Breakdown({ cost }: Pick<CostedProduct, 'cost'>) {
             ))}
           </tbody>
         </DataTable>
+        <p>Figures are rounded for display.</p>
       </Card>
     </div>
   );
@@ -82,13 +84,13 @@ function Recipe({ recipe, faceYield, backYield }: MixProduct) {
       <h2>Material recipe</h2>
       {recipe.length === 0 ? <p className="empty-state">No recipe materials were supplied.</p> : (
         <>
-          <p>Face yield <bdi>{faceYield === null ? '—' : quantity(faceYield)}</bdi> m² · Back yield <bdi>{backYield === null ? '—' : quantity(backYield)}</bdi> m²</p>
+          <p>Face yield <bdi>{faceYield === null ? '—' : quantity(faceYield)}</bdi> m² per mix · Back yield <bdi>{backYield === null ? '—' : quantity(backYield)}</bdi> m² per mix</p>
           <DataTable label="Material recipe for the selected product">
             <thead>
               <tr>
                 <th scope="col">Material</th>
-                <th scope="col" className="amount-cell">Face mix (kg)</th>
-                <th scope="col" className="amount-cell">Back mix (kg)</th>
+                <th scope="col" className="amount-cell">Face layer (kg per mix)</th>
+                <th scope="col" className="amount-cell">Back layer (kg per mix)</th>
                 <th scope="col" className="amount-cell">Price (SAR/kg)</th>
               </tr>
             </thead>
