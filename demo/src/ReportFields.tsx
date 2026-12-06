@@ -119,6 +119,7 @@ function ProductionFields({ report, setReport, disabled, issues, numbers }: Fiel
           <input id={dateId} type="date" value={report.date} aria-invalid={missingDate || undefined}
             aria-labelledby={`${dateId}-label`}
             aria-describedby={missingDate ? `${dateId}-feedback` : undefined}
+            onInput={(event) => updateReport({ date: event.currentTarget.value })}
             onChange={(event) => updateReport({ date: event.currentTarget.value })} />
           {missingDate && <FieldFeedback id={`${dateId}-feedback`} issue={{ tone: 'error', message: 'Choose a report date.' }} />}
         </Field>

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { catalogErrorStatus } from './src/catalogLoading.ts';
 
 const mixFixture: Plugin = {
   name: 'local-mix-fixture',
@@ -21,8 +22,8 @@ const mixFixture: Plugin = {
           response.setHeader('Content-Type', 'application/json; charset=utf-8');
           response.end(body);
         },
-        (error: NodeJS.ErrnoException) => {
-          response.statusCode = error.code === 'ENOENT' ? 404 : 500;
+        (error: unknown) => {
+          response.statusCode = catalogErrorStatus(error);
           response.end();
         },
       );

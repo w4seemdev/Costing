@@ -3,6 +3,7 @@ import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
 import { AppShell, type CatalogSource, type Page } from './AppShell';
 import { costCatalog } from './catalog';
+import { NO_LOCAL_CATALOG } from './catalogLoading';
 import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
@@ -27,7 +28,7 @@ function useCatalog() {
       let next = sampleCatalog;
       try {
         const response = await fetch('/api/mix', { signal: request.signal });
-        if (response.ok) {
+        if (response.ok && response.status !== NO_LOCAL_CATALOG) {
           const fixture = parseMixFixture(await response.json());
           next = { products: fixture.products, source: 'local' };
         }
