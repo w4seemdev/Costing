@@ -93,7 +93,8 @@ export function App() {
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
       {tab !== 'daily' && tab !== 'guide' && <CatalogNotice catalog={catalog} retry={retry} />}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
-        <Dashboard products={products} onOpenProduct={openProduct} />
+        <Dashboard products={products} source={catalog.source} linkedOverhead={linkedOverhead}
+          onOpenProduct={openProduct} onViewAll={() => setTab('standard')} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
         <StandardCosts key={catalog.source} products={products} linkedOverhead={linkedOverhead} activeIndex={productIndex}

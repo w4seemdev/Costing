@@ -1,68 +1,18 @@
 import { useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type Ref, type SetStateAction } from 'react';
-import { actualCost, scrapAreaM2 } from '../../src/engine/actualCost';
-import { isIsoDate } from '../../src/engine/guard';
-import { dec } from '../../src/engine/money';
 import { marginAtPrice } from '../../src/engine/pricing';
 import type { DailyReport } from '../../src/engine/types';
-import { canEdit, validateReport } from '../../src/engine/validateReport';
-import { conversionVariances, materialVariances, standardQuantities } from '../../src/engine/variances';
-import { costProduct } from './catalog';
-import { reportProduct, sampleCosts, sampleMappings, samplePrices, sampleReport } from './data/sample';
+import { canEdit } from '../../src/engine/validateReport';
+import { reportProduct, sampleReport } from './data/sample';
 import { ReportFields, ReportIssueList } from './ReportFields';
 import { ReportResults } from './ReportResults';
 import { ReportStatus } from './ReportStatus';
 import { Icon } from './Icon';
 import { ReversalView } from './ReversalView';
 import { Alert, Button } from './ui';
+import { analyzeReport, tryCalculate, type ReportAnalysis } from './reportAnalysis';
 import { parseReportNumber, readReportNumbers, reportNumberRule, type ReportNumberDraft, type ReportNumberPath } from './reportNumbers';
 import { reportValidationState } from './reportValidation';
 import { actionBlockCopy, approveReport, openReportReversal, reportActionBlock, resetReportExample, visibleReportIssues } from './reportWorkflow';
-
-function tryCalculate<T>(calculate: () => T): T | null {
-  try {
-    return calculate();
-  } catch {
-    return null;
-  }
-}
-
-function reportStandardQuantities(report: DailyReport) {
-  if (report.scrap.some(({ unit }) => unit === null)) return null;
-  const goodArea = dec(report.plates).times(report.areaPerPlateM2)
-    .minus(scrapAreaM2(report.scrap, report.areaPerPlateM2));
-  if (!goodArea.isFinite() || goodArea.lte(0)) return null;
-
-  const { recipe, faceYield, backYield, wastePct } = reportProduct;
-  return standardQuantities(recipe, faceYield, backYield, wastePct, goodArea)
-    .map((sq, recipeRow) => ({ recipeRow, sq: sq.toNumber() }));
-}
-
-function analyzeReport(report: DailyReport, linkedOverhead: boolean, validNumbers: boolean) {
-  const complete = isIsoDate(report.date) && validNumbers;
-  const standard = tryCalculate(() => costProduct(reportProduct, linkedOverhead));
-  const standardQty = tryCalculate(() => reportStandardQuantities(report));
-  const issues = tryCalculate(() => validateReport(report, {
-    prices: samplePrices,
-    mappings: sampleMappings,
-    ...(standardQty === null ? {} : { standardQty }),
-  }));
-
-  const actual = complete && report.reverses === undefined
-    ? tryCalculate(() => actualCost(report, samplePrices, sampleCosts))
-    : null;
-  const { recipe, faceYield, backYield, wastePct } = reportProduct;
-  const material = actual === null ? null : tryCalculate(() => materialVariances({
-    recipe, faceYield, backYield, wastePct, outputM2: actual.goodAreaM2,
-    mappings: sampleMappings, materials: report.materials, prices: samplePrices, date: report.date,
-  }));
-  const conversion = actual === null || standard === null
-    ? null
-    : tryCalculate(() => conversionVariances(actual, standard));
-
-  return { complete, standard, issues, actual, material, conversion };
-}
-
-type ReportAnalysis = ReturnType<typeof analyzeReport>;
 
 function ValidationMessages({ complete, issues, actual }: Pick<ReportAnalysis, 'complete' | 'issues' | 'actual'>) {
   const state = reportValidationState(complete, issues);
