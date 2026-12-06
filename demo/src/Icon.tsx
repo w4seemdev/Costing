@@ -11,6 +11,14 @@ const paths = {
   sort: 'm8 9 4-4 4 4m-8 6 4 4 4-4',
   sortUp: 'm6 14 6-6 6 6',
   sortDown: 'm6 10 6 6 6-6',
+  guide: 'M12 6C8 3 4 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-1-1-5-2-9 1Zm0 0v14',
+  info: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-1v5m0-8h.01',
+  success: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6',
+  warning: 'M10.3 4.6a2 2 0 0 1 3.4 0l7.1 12.3a2 2 0 0 1-1.7 3H4.9a2 2 0 0 1-1.7-3l7.1-12.3ZM12 9v4m0 3h.01',
+  error: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-5v6m0 4h.01',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  close: 'm6 6 12 12M18 6 6 18',
+  chevron: 'm9 6 6 6-6 6',
 } as const;
 
 export function Icon({ name }: { name: keyof typeof paths }) {

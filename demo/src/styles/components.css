@@ -30,7 +30,7 @@ button:disabled {
 
 .panel {
   min-inline-size: 0;
-  padding: clamp(var(--space-4), 2.5vw, var(--space-6));
+  padding: var(--panel-padding);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);

@@ -1,61 +1,76 @@
 :root {
-  --page: #eef2f6;
-  --surface: #fff;
-  --subtle: #f6f8fb;
-  --surface-hover: #edf3fa;
-  --surface-active: #e0ebf8;
-  --ink: #17263a;
-  --muted: #4e6077;
-  --line: #d6dfeb;
-  --control-line: #7e90a7;
-  --accent: #28558b;
-  --accent-dark: #1d4374;
-  --accent-pressed: #163661;
-  --focus: #1663b4;
-  --disabled-surface: #e8edf4;
-  --disabled-ink: #536378;
+  --neutral-0: #fff;
+  --neutral-50: #f7f9fc;
+  --neutral-100: #eff3f8;
+  --neutral-150: #e8edf4;
+  --neutral-200: #dce4ef;
+  --neutral-300: #c0ccdc;
+  --neutral-500: #798ba3;
+  --neutral-600: #4c6079;
+  --neutral-750: #354963;
+  --neutral-850: #253952;
+  --neutral-950: #142238;
+
+  --surface: var(--neutral-0);
+  --subtle: var(--neutral-50);
+  --page: var(--neutral-100);
+  --line: var(--neutral-200);
+  --control-line: var(--neutral-500);
+  --muted: var(--neutral-600);
+  --ink: var(--neutral-950);
+  --disabled-surface: var(--neutral-150);
+  --disabled-ink: var(--neutral-600);
   --transparent: transparent;
 
-  --favorable: #14583c;
-  --favorable-bg: #eaf6ef;
-  --favorable-line: #a5cdb7;
-  --unfavorable: #96332e;
-  --unfavorable-bg: #fff0ed;
-  --unfavorable-line: #e6b4ac;
-  --warning: #79510e;
-  --warning-bg: #fff6df;
-  --warning-line: #dbc186;
-  --info: #234f84;
-  --info-bg: #eaf2fb;
-  --info-line: #b6cbe4;
+  --accent: #2457a6;
+  --accent-dark: #1d478a;
+  --accent-pressed: #16366b;
+  --surface-hover: #edf3fd;
+  --surface-active: #dee9fb;
+  --focus: #1764c2;
 
-  --sidebar-bg: #17263a;
-  --sidebar-line: #324760;
-  --sidebar-ink: #f3f7fc;
-  --sidebar-muted: #b9c8da;
-  --sidebar-hover: #263a53;
-  --sidebar-active: #304b6d;
-  --sidebar-focus: #a9caff;
-  --mark: #a8c8f6;
-  --segment-material: #315b93;
-  --segment-labor: #2d7771;
-  --segment-consumables: #8d642b;
-  --segment-depreciation: #75538c;
-  --segment-overhead: #546c90;
+  --favorable: #146047;
+  --favorable-bg: #eaf6ef;
+  --favorable-line: #9bc8b1;
+  --unfavorable: #972f3b;
+  --unfavorable-bg: #fff0f0;
+  --unfavorable-line: #e8b1bc;
+  --warning: #785009;
+  --warning-bg: #fff6df;
+  --warning-line: #dac087;
+  --info: var(--accent-dark);
+  --info-bg: var(--surface-hover);
+  --info-line: #b3c9ed;
+
+  --sidebar-bg: var(--neutral-950);
+  --sidebar-line: var(--neutral-750);
+  --sidebar-ink: var(--neutral-50);
+  --sidebar-muted: var(--neutral-300);
+  --sidebar-hover: var(--neutral-850);
+  --sidebar-active: #2b4672;
+  --sidebar-focus: #bad4ff;
+  --mark: #a6c7ff;
+
+  --segment-material: var(--accent);
+  --segment-labor: #008059;
+  --segment-consumables: #ad5216;
+  --segment-depreciation: #a24f81;
+  --segment-overhead: #515967;
 
   --font: system-ui, "Segoe UI", Arial, sans-serif;
   --text-xs: 0.75rem;
+  --text-label: 0.8125rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
+  --text-lg: 1.25rem;
   --text-2xl: 1.5rem;
   --text-3xl: 2rem;
-  --leading-tight: 1.22;
+  --leading-tight: 1.2;
   --leading-body: 1.5;
-  --weight-medium: 550;
-  --weight-bold: 650;
-  --weight-heavy: 750;
+  --heading-tracking: -0.02em;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --weight-heavy: 700;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -63,6 +78,8 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-14: 3.5rem;
@@ -71,5 +88,30 @@
   --radius-md: 0.625rem;
   --radius-lg: 0.875rem;
   --radius-pill: 999px;
-  --shadow-low: 0 1px 2px #17263a13;
+
+  --content-gutter: var(--space-6);
+  --content-gutter-small: var(--space-4);
+  --panel-padding: clamp(var(--space-4), 2.5vw, var(--space-6));
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  --shadow-low: 0 1px 2px #14223812;
+  --shadow-raised: 0 5px 16px #1422381c;
+  --shadow-overlay: 0 14px 36px #14223835;
+
+  --z-table-header: 1;
+  --z-sticky: 10;
+  --z-navigation: 20;
+  --z-overlay: 30;
+  --z-tooltip: 40;
+  --z-skip: 50;
+  --motion-fast: 150ms;
+  --motion-standard: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-standard: 0ms;
+  }
 }

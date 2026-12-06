@@ -109,7 +109,7 @@
 
 .skip-link {
   position: fixed;
-  z-index: 5;
+  z-index: var(--z-skip);
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-2);
   padding: var(--space-2) var(--space-3);

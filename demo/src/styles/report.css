@@ -60,7 +60,7 @@
 }
 
 .report-step.is-complete { border-block-start-color: var(--favorable); }
-.report-step-state { font-size: var(--text-xs); }
+.report-step-state { font-size: var(--text-label); }
 
 .issue-list {
   display: grid;
@@ -115,7 +115,7 @@
 
 @media (min-width: 72rem) {
   .report-results { align-self: stretch; }
-  .report-summary { position: sticky; z-index: 2; inset-block-start: var(--space-4); }
+  .report-summary { position: sticky; z-index: var(--z-sticky); inset-block-start: var(--space-4); }
 }
 
 @media (max-width: 68rem) {
