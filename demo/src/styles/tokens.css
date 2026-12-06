@@ -52,6 +52,7 @@
   --sidebar-active: #2b4672;
   --sidebar-focus: #bad4ff;
   --mark: #a6c7ff;
+  --overlay-scrim: #1422388c;
 
   --segment-material: var(--accent);
   --segment-labor: #008059;
@@ -93,6 +94,11 @@
 
   --content-gutter: var(--space-6);
   --content-gutter-small: var(--space-4);
+  --content-width: 90rem;
+  --sidebar-width: 15rem;
+  --sidebar-width-compact: 4.5rem;
+  --topbar-height: 4.5rem;
+  --drawer-width: 20rem;
   --panel-padding: clamp(var(--space-4), 2.5vw, var(--space-6));
   --focus-width: 3px;
   --focus-offset: 2px;

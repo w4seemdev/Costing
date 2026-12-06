@@ -6,6 +6,7 @@ import { costCatalog } from './catalog';
 import { NO_LOCAL_CATALOG } from './catalogLoading';
 import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
+import { Guide } from './Guide';
 import { sampleProducts } from './data/sample';
 import { ProductCard } from './ProductCard';
 import { StandardCosts } from './StandardCosts';
@@ -57,7 +58,7 @@ export function App() {
 
   return (
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
-      {catalog.source === 'loading' && tab !== 'daily' && <Skeleton label="Loading product data…" />}
+      {catalog.source === 'loading' && tab !== 'daily' && tab !== 'guide' && <Skeleton label="Loading product data…" />}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
         <Dashboard products={products} onOpenProduct={openProduct} />
       </section>
@@ -70,6 +71,7 @@ export function App() {
           onSelect={setProductIndex} onBack={() => setTab('standard')} />
       </section>
       <section hidden={tab !== 'daily'} data-screen="daily"><DailyReportView linkedOverhead={linkedOverhead} /></section>
+      <section hidden={tab !== 'guide'} data-screen="guide"><Guide onStart={() => setTab('dashboard')} /></section>
     </AppShell>
   );
 }
