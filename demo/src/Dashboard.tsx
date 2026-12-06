@@ -1,12 +1,14 @@
+import { useMemo, useState } from 'react';
 import { SourceBadge, type CatalogSource } from './AppShell';
 import type { CostedProduct } from './catalog';
 import { dashboardModel } from './dashboardModel';
+import { dashboardCategories, dashboardInsight, filterDashboard, paginateDashboard } from './dashboardFilters';
 import { BridgeChart, CompositionChart, ContributorsChart, RankingChart } from './ExecutiveCharts';
 import { topContributors, varianceBridge } from './executiveModel';
 import { money, percent, quantity, varianceMoney } from './format';
 import { costVariancePresentation } from './reportPresentation';
 import { sampleDayAnalysis, sampleMaterialName } from './reportAnalysis';
-import { Alert, Button, Card, EmptyState, StatCard, Table } from './ui';
+import { Alert, Button, Card, EmptyState, FormField, SearchInput, Select, StatCard, Table } from './ui';
 
 interface DashboardProps {
   products: readonly CostedProduct[];
@@ -51,7 +53,7 @@ function SampleDayStat({ day }: { day: SampleDay }) {
   return (
     <StatCard label="Sample day result" value={actual === null ? '—' : money(actual)} detail="SAR/m² actual"
       {...(direction ? { tone: direction.tone } : {})}
-      caption={difference && standard ? `Standard ${money(standard)} SAR/m². ${varianceMoney(difference)} ${direction?.detail.toLowerCase()}.` : 'Open Daily Report to review the sample day.'}
+      caption={difference && standard && direction ? `Standard ${money(standard)} SAR/m². ${varianceMoney(difference)} ${direction.detail.toLowerCase()}.` : 'Open Daily Report to review the sample day.'}
       source={<SourceBadge source="sample" />} />
   );
 }
@@ -69,6 +71,8 @@ function SampleDayCharts({ day }: { day: SampleDay }) {
 }
 
 function AtAGlance({ products, source, onOpenProduct, onViewAll }: Pick<DashboardProps, 'products' | 'source' | 'onOpenProduct' | 'onViewAll'>) {
+  const [page, setPage] = useState(1);
+  const batch = paginateDashboard(products, page);
   return (
     <Card className="at-a-glance">
       <div className="chart-heading"><h2>Products at a glance</h2><SourceBadge source={source} /></div>
@@ -82,7 +86,7 @@ function AtAGlance({ products, source, onOpenProduct, onViewAll }: Pick<Dashboar
             </tr>
           </thead>
           <tbody>
-            {products.slice(0, 8).map(({ catalogIndex, product, cost }) => (
+            {batch.rows.map(({ catalogIndex, product, cost }) => (
               <tr key={catalogIndex}>
                 <th scope="row"><Button variant="ghost" onClick={() => onOpenProduct(catalogIndex)}
                   className="at-a-glance-product" title={product.label}><bdi>{product.label}</bdi><small><bdi>{product.code}</bdi></small></Button></th>
@@ -94,14 +98,71 @@ function AtAGlance({ products, source, onOpenProduct, onViewAll }: Pick<Dashboar
           </tbody>
         </Table>
       )}
+      {batch.pageCount > 1 && (
+        <div className="catalog-pagination" aria-label="Product table pages">
+          <Button variant="secondary" onClick={() => setPage(batch.page - 1)} disabled={batch.page === 1}>Previous page</Button>
+          <span role="status">Page {quantity(batch.page)} of {quantity(batch.pageCount)}</span>
+          <Button variant="secondary" onClick={() => setPage(batch.page + 1)} disabled={batch.page === batch.pageCount}>Next page</Button>
+        </div>
+      )}
       <Button variant="secondary" onClick={onViewAll}>View all in Standard Costs</Button>
     </Card>
   );
 }
 
+interface DashboardFiltersProps {
+  query: string;
+  category: string;
+  categories: readonly string[];
+  count: number;
+  onQuery: (query: string) => void;
+  onCategory: (category: string) => void;
+}
+
+function DashboardFilters({ query, category, categories, count, onQuery, onCategory }: DashboardFiltersProps) {
+  function clear(id: string, update: (value: string) => void) {
+    update('');
+    document.getElementById(id)?.focus();
+  }
+
+  return (
+    <Card>
+      <div className="dashboard-filter-controls">
+        <SearchInput id="dashboard-search" label="Search Dashboard products" placeholder="Name or code" value={query}
+          onChange={(event) => onQuery(event.currentTarget.value)} />
+        {categories.length > 0 && (
+          <FormField label="Product category">
+            <Select id="dashboard-category" value={category} onChange={(event) => onCategory(event.currentTarget.value)}>
+              <option value="">All categories</option>
+              {categories.map((name) => <option value={name} key={name} dir="auto">{name}</option>)}
+            </Select>
+          </FormField>
+        )}
+      </div>
+      <div className="dashboard-filter-summary">
+        <p role="status">{quantity(count)} {count === 1 ? 'product matches' : 'products match'} the current filters.</p>
+        <div className="filter-chips">
+          {query.trim() && <Button variant="ghost" aria-label={`Clear product search for ${query.trim()}`} title={query.trim()} onClick={() => clear('dashboard-search', onQuery)}>
+            Search <bdi>“{query.trim()}”</bdi> · Clear
+          </Button>}
+          {category && <Button variant="ghost" aria-label={`Clear category filter for ${category}`} title={category} onClick={() => clear('dashboard-category', onCategory)}>
+            <bdi>{category}</bdi> · Clear
+          </Button>}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function Dashboard({ products, source, linkedOverhead, onOpenProduct, onViewAll }: DashboardProps) {
-  const model = dashboardModel(products);
-  const day = sampleDayAnalysis(linkedOverhead);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const categories = useMemo(() => dashboardCategories(products), [products]);
+  const selectedCategory = categories.includes(category) ? category : '';
+  const filtered = useMemo(() => filterDashboard(products, query, selectedCategory), [products, query, selectedCategory]);
+  const model = useMemo(() => dashboardModel(filtered), [filtered]);
+  const day = useMemo(() => sampleDayAnalysis(linkedOverhead), [linkedOverhead]);
+  const insight = dashboardInsight(model.highest[0], model.average);
   return (
     <div className="executive-dashboard screen-stack">
       <div className="executive-intro">
@@ -109,19 +170,23 @@ export function Dashboard({ products, source, linkedOverhead, onOpenProduct, onV
         <p>Compare standard product costs and see how the invented production day performed.</p>
         <SourceBadge source={source} />
       </div>
+      <DashboardFilters query={query} category={selectedCategory} categories={categories} count={filtered.length}
+        onQuery={setQuery} onCategory={setCategory} />
       <dl className="metrics executive-metrics" aria-label="Key cost figures">
         <ProductStats model={model} source={source} />
         <SampleDayStat day={day} />
       </dl>
-      {model.costedCount < products.length && (
+      {insight && <p className="dashboard-insight"><bdi>{insight.name}</bdi> has the highest standard cost at {insight.price} SAR/m². {insight.comparison}</p>}
+      {model.costedCount < filtered.length && (
         <Alert tone="warning" heading="Some product costs are unavailable">Open Standard Costs to see which products need attention.</Alert>
       )}
       <div className="executive-grid">
-        <RankingChart products={products} maximum={model.maximum} source={source} onOpen={onOpenProduct} />
-        <CompositionChart products={products} source={source} onOpen={onOpenProduct} />
+        <RankingChart products={filtered} maximum={model.maximum} source={source} onOpen={onOpenProduct} />
+        <CompositionChart products={filtered} source={source} onOpen={onOpenProduct} />
       </div>
       <SampleDayCharts day={day} />
-      <AtAGlance products={products} source={source} onOpenProduct={onOpenProduct} onViewAll={onViewAll} />
+      <AtAGlance key={JSON.stringify([query.trim(), selectedCategory])} products={filtered}
+        source={source} onOpenProduct={onOpenProduct} onViewAll={onViewAll} />
     </div>
   );
 }

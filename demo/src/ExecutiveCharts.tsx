@@ -123,7 +123,7 @@ export function CompositionChart({ products, source, onOpen }: {
           <Button variant="ghost" onClick={() => onOpen(selected.catalogIndex)}>Open Product Card</Button>
         </div>
       )}
-      <p className="chart-note">Cost components in {perArea}. Figures are rounded for display.</p>
+      <p className="chart-note">Cost components for matching products in {perArea}. Figures are rounded for display.</p>
       {segments.length > 0 ? (
         <ChartDataView label="Cost composition"
           summary={`Cost components in SAR per square meter for ${mode === 'average' ? 'the simple average of calculated product costs' : selected?.product.label ?? 'the chosen product'}.`}

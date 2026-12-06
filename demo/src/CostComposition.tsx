@@ -12,14 +12,13 @@ function CompositionLegend({ segments }: { segments: readonly CostSegment[] }) {
           <div key={id}>
             <dt>
               <span className={`segment segment-${id} chart-mark composition-swatch`} tabIndex={0} role="img"
-                aria-label={`${label}, ${cost} SAR per square meter, ${formattedShare} of total cost`}>
-                <span className="chart-mark-detail" aria-hidden="true">
-                  <bdi>{cost}</bdi> SAR/m² · <bdi>{formattedShare}</bdi> of total cost
-                </span>
-              </span>
+                aria-label={`${label}, ${cost} SAR per square meter, ${formattedShare} of total cost`} />
               {label}
             </dt>
             <dd><bdi>{cost}</bdi></dd>
+            <dd className="chart-mark-detail" aria-hidden="true">
+              <bdi>{cost}</bdi> SAR/m² · <bdi>{formattedShare}</bdi> of total cost
+            </dd>
           </div>
         );
       })}
