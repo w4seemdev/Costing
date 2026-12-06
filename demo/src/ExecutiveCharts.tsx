@@ -2,10 +2,11 @@ import type Decimal from 'decimal.js';
 import { useState, type ReactNode } from 'react';
 import { SourceBadge, type CatalogSource } from './AppShell';
 import type { CostedProduct } from './catalog';
+import { ChartDataView, ChartMarkTip, ChartTable } from './ChartDataView';
 import { CostComposition } from './CostComposition';
 import { costComposition } from './dashboardModel';
 import { rankProducts, topContributors, varianceBridge } from './executiveModel';
-import { money, varianceMoney } from './format';
+import { money, percent, varianceMoney } from './format';
 import { Icon } from './Icon';
 import { costVariancePresentation } from './reportPresentation';
 import { Button, Card, EmptyState, FormField, Select } from './ui';
@@ -38,6 +39,36 @@ function MarkLabel({ name, children }: { name: string; children: ReactNode }) {
   return <span className="mark-name" title={name}><bdi>{name}</bdi>{children}</span>;
 }
 
+function RankingPlot({ ranks, maximum, onOpen }: {
+  ranks: ReturnType<typeof rankProducts>; maximum: Decimal; onOpen: OpenProduct;
+}) {
+  return (
+    <div className="executive-rank-list">
+      <Axis minimum={0} maximum={maximum} />
+      {ranks.map(({ product, catalogIndex, cost, widthPct }) => (
+        <Button key={catalogIndex} variant="ghost" className="executive-mark"
+          aria-label={`${product.label}, ${product.code}, ${money(cost.totalCost)} ${perArea}. Open Product Card`}
+          onClick={() => onOpen(catalogIndex)}>
+          <MarkLabel name={product.label}><small><bdi>{product.code}</bdi></small></MarkLabel>
+          <span className="mark-value"><bdi>{money(cost.totalCost)}</bdi><Icon name="forward" /></span>
+          <Bar width={widthPct} tone="is-total" />
+          <ChartMarkTip><bdi>{product.label}</bdi> · {money(cost.totalCost)} {perArea}</ChartMarkTip>
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function RankingTable({ ranks, onOpen }: { ranks: ReturnType<typeof rankProducts>; onOpen: OpenProduct }) {
+  return <ChartTable label="Standard cost ranking as table" subject="Product"
+    columns={[{ label: 'Standard cost (SAR/m²)' }]}
+    rows={ranks.map(({ product, catalogIndex, cost }) => ({
+      key: catalogIndex,
+      label: <Button variant="ghost" onClick={() => onOpen(catalogIndex)}><bdi>{product.label}</bdi> · <bdi>{product.code}</bdi></Button>,
+      values: [money(cost.totalCost)],
+    }))} />;
+}
+
 export function RankingChart({ products, maximum, source, onOpen }: {
   products: readonly CostedProduct[]; maximum: Decimal | null; source: CatalogSource; onOpen: OpenProduct;
 }) {
@@ -57,18 +88,11 @@ export function RankingChart({ products, maximum, source, onOpen }: {
           Show at least two products with calculated costs and a positive maximum.
         </EmptyState>
       ) : (
-        <div className="executive-rank-list">
-          <Axis minimum={0} maximum={maximum} />
-          {ranks.map(({ product, catalogIndex, cost, widthPct }) => (
-            <Button key={catalogIndex} variant="ghost" className="executive-mark"
-              aria-label={`${product.label}, ${product.code}, ${money(cost.totalCost)} ${perArea}. Open Product Card`}
-              onClick={() => onOpen(catalogIndex)}>
-              <MarkLabel name={product.label}><small><bdi>{product.code}</bdi></small></MarkLabel>
-              <span className="mark-value"><bdi>{money(cost.totalCost)}</bdi><Icon name="forward" /></span>
-              <Bar width={widthPct} tone="is-total" />
-            </Button>
-          ))}
-        </div>
+        <ChartDataView label="Standard cost ranking"
+          summary={`Standard costs in SAR per square meter, ${order} first. The scale ends at ${money(maximum)}.`}
+          table={<RankingTable ranks={ranks} onOpen={onOpen} />}>
+          <RankingPlot ranks={ranks} maximum={maximum} onOpen={onOpen} />
+        </ChartDataView>
       )}
     </Card>
   );
@@ -100,9 +124,46 @@ export function CompositionChart({ products, source, onOpen }: {
         </div>
       )}
       <p className="chart-note">Cost components in {perArea}. Figures are rounded for display.</p>
-      <CostComposition segments={segments} />
+      {segments.length > 0 ? (
+        <ChartDataView label="Cost composition"
+          summary={`Cost components in SAR per square meter for ${mode === 'average' ? 'the simple average of calculated product costs' : selected?.product.label ?? 'the chosen product'}.`}
+          table={<ChartTable label="Cost composition as table" subject="Component"
+            columns={[{ label: 'Amount (SAR/m²)' }, { label: 'Share of cost (%)' }]}
+            rows={segments.map(({ id, label, amount, share }) => ({ key: id, label, values: [money(amount), percent(share)] }))} />}>
+          <CostComposition segments={segments} standalone={false} />
+        </ChartDataView>
+      ) : <CostComposition segments={segments} />}
     </Card>
   );
+}
+
+function BridgePlot({ bridge }: { bridge: Bridge }) {
+  return (
+    <div className="executive-rank-list">
+      <Axis minimum={bridge.minimum} maximum={bridge.maximum} />
+      {bridge.rows.map(({ id, label, kind, value, offsetPct, widthPct }) => {
+        const amount = kind === 'total' ? money(value) : varianceMoney(value);
+        const direction = kind === 'change' ? costVariancePresentation(value).detail : '';
+        return (
+          <div className="executive-mark" key={id} tabIndex={0} role="group" aria-label={`${label}, ${amount} ${perArea} ${direction}`}>
+            <MarkLabel name={label}>{null}</MarkLabel>
+            <span className="mark-value"><bdi>{amount}</bdi>{direction && <small>{direction}</small>}</span>
+            <Bar offset={offsetPct} width={widthPct} tone={kind === 'total' ? 'is-total' : value.isNegative() ? 'is-decrease' : 'is-increase'} />
+            <ChartMarkTip>{label} · {amount} {perArea} {direction}</ChartMarkTip>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BridgeTable({ bridge }: { bridge: Bridge }) {
+  return <ChartTable label="Standard to actual cost bridge as table" subject="Cost or variance"
+    columns={[{ label: 'Amount (SAR/m²)' }, { label: 'Running cost (SAR/m²)' }, { label: 'Direction', numeric: false }]}
+    rows={bridge.rows.map(({ id, label, kind, value, after }) => ({
+      key: id, label, values: [kind === 'total' ? money(value) : varianceMoney(value),
+        money(after), kind === 'total' ? 'Total' : costVariancePresentation(value).detail],
+    }))} />;
 }
 
 export function BridgeChart({ bridge }: { bridge: Bridge | null }) {
@@ -111,19 +172,10 @@ export function BridgeChart({ bridge }: { bridge: Bridge | null }) {
       <ChartHeading title="Standard to actual cost bridge" source="sample" />
       {bridge === null ? <EmptyState heading="Cost bridge unavailable">Open Daily Report to review the sample inputs.</EmptyState> : (
         <>
-          <div className="executive-rank-list">
-            <Axis minimum={bridge.minimum} maximum={bridge.maximum} />
-            {bridge.rows.map(({ id, label, kind, value, offsetPct, widthPct }) => (
-              <div className="executive-mark" key={id}>
-                <MarkLabel name={label}>{null}</MarkLabel>
-                <span className="mark-value">
-                  <bdi>{kind === 'total' ? money(value) : varianceMoney(value)}</bdi>
-                  {kind === 'change' && <small>{costVariancePresentation(value).detail}</small>}
-                </span>
-                <Bar offset={offsetPct} width={widthPct} tone={kind === 'total' ? 'is-total' : value.isNegative() ? 'is-decrease' : 'is-increase'} />
-              </div>
-            ))}
-          </div>
+          <ChartDataView label="Standard to actual cost bridge" summary="The bars show how each variance changes standard cost into actual cost per square meter."
+            table={<BridgeTable bridge={bridge} />}>
+            <BridgePlot bridge={bridge} />
+          </ChartDataView>
           <p className="chart-note">Mix and yield explain usage. Scrap is valued separately at {money(bridge.scrapPerM2)} {perArea}. Figures are rounded for display.</p>
         </>
       )}
@@ -138,15 +190,28 @@ export function ContributorsChart({ contributors }: { contributors: Contributors
       {contributors.length === 0 ? <EmptyState heading="Material variances unavailable">Open Daily Report to review the sample materials.</EmptyState> : (
         <>
           <p className="chart-note">Usage plus price variance for the whole sample day, in SAR.</p>
-          <div className="executive-rank-list">
-            {contributors.map(({ id, name, value, widthPct }) => (
-              <div className="executive-mark" key={id}>
-                <MarkLabel name={name}>{null}</MarkLabel>
-                <span className="mark-value"><bdi>{varianceMoney(value)}</bdi><small>{costVariancePresentation(value).detail}</small></span>
-                <Bar width={widthPct} tone={value.isNegative() ? 'is-decrease' : 'is-increase'} />
-              </div>
-            ))}
-          </div>
+          <ChartDataView label="Largest material contributors"
+            summary="Material usage and price variances for the sample day, ranked by the size of the difference in SAR."
+            table={<ChartTable label="Largest material contributors as table" subject="Material"
+              columns={[{ label: 'Variance (SAR)' }, { label: 'Direction', numeric: false }]}
+              rows={contributors.map(({ id, name, value }) => ({
+                key: id, label: <bdi>{name}</bdi>, values: [varianceMoney(value), costVariancePresentation(value).detail],
+              }))} />}>
+            <div className="executive-rank-list">
+              {contributors.map(({ id, name, value, widthPct }) => {
+                const direction = costVariancePresentation(value).detail;
+                return (
+                  <div className="executive-mark" key={id} tabIndex={0} role="group"
+                    aria-label={`${name}, ${varianceMoney(value)} SAR, ${direction}`}>
+                    <MarkLabel name={name}>{null}</MarkLabel>
+                    <span className="mark-value"><bdi>{varianceMoney(value)}</bdi><small>{direction}</small></span>
+                    <Bar width={widthPct} tone={value.isNegative() ? 'is-decrease' : 'is-increase'} />
+                    <ChartMarkTip><bdi>{name}</bdi> · {varianceMoney(value)} SAR · {direction}</ChartMarkTip>
+                  </div>
+                );
+              })}
+            </div>
+          </ChartDataView>
         </>
       )}
     </Card>
