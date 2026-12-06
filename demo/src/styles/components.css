@@ -160,7 +160,7 @@ td, th.number { white-space: nowrap; }
 tbody th { overflow-wrap: anywhere; }
 tbody tr:nth-child(even) { background: var(--subtle); }
 tbody tr:hover, tbody tr:focus-within { background: var(--surface-hover); }
-tbody tr:is([data-selected="true"], [aria-selected="true"]) { background: var(--surface-active); }
+tbody tr:is(.is-selected, [data-selected="true"], [aria-selected="true"]) { background: var(--surface-active); }
 tbody tr:last-child > *, tfoot tr:last-child > * { border-block-end: 0; }
 tfoot { color: var(--accent-dark); background: var(--info-bg); font-weight: var(--weight-bold); }
 tfoot tr:first-child > * { border-block-start: 1px solid var(--line); }

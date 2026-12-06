@@ -11,6 +11,7 @@ import { reportProduct, sampleCosts, sampleMappings, samplePrices, sampleReport 
 import { ReportFields, ReportIssueList } from './ReportFields';
 import { ReportResults } from './ReportResults';
 import { ReportStatus } from './ReportStatus';
+import { Icon } from './Icon';
 import { ReversalView } from './ReversalView';
 import { Alert, Button } from './ui';
 import { parseReportNumber, readReportNumbers, reportNumberRule, type ReportNumberDraft, type ReportNumberPath } from './reportNumbers';
@@ -138,7 +139,8 @@ function OriginalReport({
       <div className="report-heading">
         <div className="report-heading-actions">
           <h2 id="original-report" ref={headingRef} tabIndex={-1}><bdi>{reportProduct.label}</bdi> · <bdi>{reportProduct.code}</bdi></h2>
-          <Button variant="danger" onClick={onReset}>Reset example</Button>
+          <Button variant="secondary" className="screen-only" onClick={() => window.print()}><Icon name="print" /> Print report</Button>
+          <Button variant="danger" className="screen-only" onClick={onReset}>Reset example</Button>
         </div>
         <ReportStatus status={report.status} />
       </div>

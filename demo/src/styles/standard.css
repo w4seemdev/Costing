@@ -10,7 +10,6 @@
 .sort-control.button { display: flex; inline-size: 100%; gap: var(--space-1); white-space: normal; text-align: inherit; }
 .amount-cell .sort-control { justify-content: end; }
 .standard-product .sort-control { justify-content: start; }
-.sort-control .icon { inline-size: 1rem; block-size: 1rem; }
 .sort-control small, .standard-product-link small { display: block; color: var(--muted); font-size: var(--text-xs); }
 .standard-product-link.button {
   inline-size: 100%;
@@ -19,4 +18,4 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.standard-product-link .icon { inline-size: 1rem; block-size: 1rem; }
+.standard-product-link[aria-current="true"] { font-weight: var(--weight-heavy); }

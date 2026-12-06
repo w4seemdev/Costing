@@ -54,7 +54,8 @@ export function ReversalView({ report, onBack, onReset }: { report: DailyReport;
         <h2>Reversal entry <bdi>{report.id}</bdi></h2>
         <div className="report-heading-actions">
           <Badge tone="info">Read-only draft</Badge>
-          <Button variant="danger" onClick={onReset}>Reset example</Button>
+          <Button variant="secondary" className="screen-only" onClick={() => window.print()}><Icon name="print" /> Print report</Button>
+          <Button variant="danger" className="screen-only" onClick={onReset}>Reset example</Button>
         </div>
       </div>
       <p><bdi>{report.date}</bdi></p>
