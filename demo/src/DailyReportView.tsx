@@ -4,7 +4,7 @@ import { isIsoDate } from '../../src/engine/guard';
 import { dec } from '../../src/engine/money';
 import { marginAtPrice } from '../../src/engine/pricing';
 import type { DailyReport } from '../../src/engine/types';
-import { canEdit, canSubmit, validateReport } from '../../src/engine/validateReport';
+import { canEdit, validateReport } from '../../src/engine/validateReport';
 import { conversionVariances, materialVariances, standardQuantities } from '../../src/engine/variances';
 import { costProduct } from './catalog';
 import { reportProduct, sampleCosts, sampleMappings, samplePrices, sampleReport } from './data/sample';
@@ -15,7 +15,7 @@ import { ReversalView } from './ReversalView';
 import { Alert, Button } from './ui';
 import { parseReportNumber, readReportNumbers, reportNumberRule, type ReportNumberDraft, type ReportNumberPath } from './reportNumbers';
 import { reportValidationState } from './reportValidation';
-import { approveReport, openReportReversal, resetReportExample } from './reportWorkflow';
+import { actionBlockCopy, approveReport, openReportReversal, reportActionBlock, resetReportExample, visibleReportIssues } from './reportWorkflow';
 
 function tryCalculate<T>(calculate: () => T): T | null {
   try {
@@ -63,7 +63,7 @@ function analyzeReport(report: DailyReport, linkedOverhead: boolean, validNumber
 
 type ReportAnalysis = ReturnType<typeof analyzeReport>;
 
-function ValidationMessages({ complete, issues }: Pick<ReportAnalysis, 'complete' | 'issues'>) {
+function ValidationMessages({ complete, issues, actual }: Pick<ReportAnalysis, 'complete' | 'issues' | 'actual'>) {
   const state = reportValidationState(complete, issues);
 
   return (
@@ -71,7 +71,9 @@ function ValidationMessages({ complete, issues }: Pick<ReportAnalysis, 'complete
       <h3>Report validation</h3>
       {state === 'incomplete' && <Alert tone="warning">Check the highlighted report fields to finish validation.</Alert>}
       {state === 'unavailable' && <Alert tone="warning">Review the report date and required fields to finish validation.</Alert>}
-      {state === 'valid' && <Alert tone="success">The report passed validation.</Alert>}
+      {state === 'valid' && (actual
+        ? <Alert tone="success">The report passed validation.</Alert>
+        : <Alert tone="warning">Check the production and material entries to calculate actual cost.</Alert>)}
       <ReportIssueList issues={issues ?? []} />
     </section>
   );
@@ -90,6 +92,28 @@ interface OriginalReportProps {
   onReset: () => void;
 }
 
+interface ReportActionsProps {
+  status: DailyReport['status'];
+  blocked: ReturnType<typeof reportActionBlock>;
+  hasReversal: boolean;
+  onApprove: () => void;
+  onReversal: () => void;
+}
+
+function ReportActions({ status, blocked, hasReversal, onApprove, onReversal }: ReportActionsProps) {
+  const reason = blocked !== null && status !== 'approved' ? 'report-action-reason' : undefined;
+  return (
+    <div className="submit-row">
+      {status === 'draft' && <Button type="submit" disabled={blocked !== null} aria-describedby={reason}>Submit report</Button>}
+      {status === 'submitted' && <Button onClick={onApprove} disabled={blocked !== null} aria-describedby={reason}>Approve report</Button>}
+      {status === 'approved' && <Button onClick={onReversal}>{hasReversal ? 'View reversal entry' : 'Create reversal entry'}</Button>}
+      {status === 'submitted' && <p role="status">Submitted. The fields are locked while the report waits for approval.</p>}
+      {status === 'approved' && <p role="status">Approved. Create a reversal entry to correct the locked report.</p>}
+      {reason && blocked !== null && <p id={reason}>{actionBlockCopy[blocked]}</p>}
+    </div>
+  );
+}
+
 function OriginalReport({
   report, setReport, salePrice, numberDraft, onNumberChange, linkedOverhead, headingRef, hasReversal, onReversal, onReset,
 }: OriginalReportProps) {
@@ -101,11 +125,12 @@ function OriginalReport({
   const issues = sale.kind === 'invalid' ? { ...entered.issues, salePrice: sale.issue } : entered.issues;
   const numbers = { draft: numberDraft, issues, onChange: onNumberChange };
   const editable = canEdit(report);
-  const canSend = editable && actual !== null && analysis.issues !== null && canSubmit(analysis.issues);
+  const blocked = reportActionBlock(analysis.complete, analysis.issues, actual !== null);
+  const displayedIssues = visibleReportIssues(report.status, analysis.issues);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canSend) setReport((current) => canEdit(current) ? { ...entered.report, status: 'submitted' } : current);
+    if (editable && blocked === null) setReport((current) => canEdit(current) ? { ...entered.report, status: 'submitted' } : current);
   }
 
   return (
@@ -121,17 +146,10 @@ function OriginalReport({
       <div className="report-layout">
         <form className="panel report-form" onSubmit={submit} noValidate>
           <h2>Report inputs</h2>
-          <ValidationMessages complete={analysis.complete} issues={analysis.issues} />
-          <ReportFields report={report} setReport={setReport} disabled={!editable} issues={analysis.issues ?? []} numbers={numbers} />
-          <div className="submit-row">
-            {editable && <Button type="submit" disabled={!canSend}>Submit report</Button>}
-            {report.status === 'submitted' && <Button onClick={() => setReport(approveReport)}>Approve report</Button>}
-            {report.status === 'approved' && (
-              <Button onClick={onReversal}>{hasReversal ? 'View reversal entry' : 'Create reversal entry'}</Button>
-            )}
-            {report.status === 'submitted' && <p role="status">Report submitted for this session.</p>}
-            {report.status === 'approved' && <p role="status">Report approved for this session.</p>}
-          </div>
+          <ValidationMessages complete={analysis.complete} issues={displayedIssues} actual={actual} />
+          <ReportFields report={report} setReport={setReport} disabled={!editable} issues={displayedIssues ?? []} numbers={numbers} />
+          <ReportActions status={report.status} blocked={blocked} hasReversal={hasReversal}
+            onApprove={() => setReport((current) => approveReport(current, blocked))} onReversal={onReversal} />
         </form>
         <ReportResults {...analysis} margin={margin} salePrice={salePrice} numbers={numbers} />
       </div>
@@ -139,19 +157,22 @@ function OriginalReport({
   );
 }
 
-function useReportFocus(showReversal: boolean) {
+function useReportFocus(showReversal: boolean, status: DailyReport['status']) {
   const originalHeading = useRef<HTMLHeadingElement>(null);
   const reversalView = useRef<HTMLDivElement>(null);
   const restoreOriginalFocus = useRef(false);
+  const previousStatus = useRef(status);
 
   useLayoutEffect(() => {
+    const statusChanged = previousStatus.current !== status;
+    previousStatus.current = status;
     if (showReversal) {
       reversalView.current?.focus();
-    } else if (restoreOriginalFocus.current) {
+    } else if (restoreOriginalFocus.current || statusChanged) {
       originalHeading.current?.focus();
       restoreOriginalFocus.current = false;
     }
-  }, [showReversal]);
+  }, [showReversal, status]);
 
   return { originalHeading, reversalView, restoreOriginalFocus };
 }
@@ -164,7 +185,7 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
   const [numberDraft, setNumberDraft] = useState<ReportNumberDraft>({});
   const [reversal, setReversal] = useState<DailyReport | null>(null);
   const [showReversal, setShowReversal] = useState(false);
-  const { originalHeading, reversalView, restoreOriginalFocus } = useReportFocus(showReversal);
+  const { originalHeading, reversalView, restoreOriginalFocus } = useReportFocus(showReversal, report.status);
 
   function showReversalEntry() {
     const entry = openReportReversal(report, reversal);

@@ -6,14 +6,19 @@ describe('approveReport', () => {
   it('approves a submitted report and preserves its original values', () => {
     const report = { ...sampleReport, status: 'submitted' } as const;
 
-    expect(approveReport(report)).toEqual({ ...report, status: 'approved' });
+    expect(approveReport(report, null)).toEqual({ ...report, status: 'approved' });
     expect(report.status).toBe('submitted');
   });
 
   it.each(['draft', 'approved'] as const)('leaves a %s report unchanged', (status) => {
     const report = { ...sampleReport, status };
 
-    expect(approveReport(report)).toBe(report);
+    expect(approveReport(report, null)).toBe(report);
+  });
+
+  it('keeps an incomplete submitted report locked from approval', () => {
+    const report = { ...sampleReport, status: 'submitted' } as const;
+    expect(approveReport(report, 'incomplete')).toBe(report);
   });
 });
 

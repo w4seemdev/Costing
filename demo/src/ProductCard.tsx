@@ -30,7 +30,9 @@ function ProductToolbar({ products, index, onSelect, onBack }: ProductCardProps)
             </select>
           </Field>
         )}
-        <Button variant="secondary" onClick={() => window.print()} disabled={products.length === 0}><Icon name="print" /> Print</Button>
+        <Button variant="secondary" onClick={() => window.print()} disabled={products.length === 0}
+          aria-describedby={products.length === 0 ? 'product-print-reason' : undefined}><Icon name="print" /> Print</Button>
+        {products.length === 0 && <p id="product-print-reason">Choose a product before printing a card.</p>}
       </div>
     </div>
   );

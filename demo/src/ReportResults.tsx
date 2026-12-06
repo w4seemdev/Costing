@@ -113,6 +113,7 @@ function MarginPanel({ actual, margin, salePrice, numbers }: Pick<ReportResultsP
   return (
     <Card>
       <h2>Sales margin</h2>
+      <p>Use the sale price to compare margin estimates for this report.</p>
       <NumberField label="Sale price (SAR/m²)" path="salePrice" value={salePrice} numbers={numbers} />
       {margin && (
         <dl className="metrics">
