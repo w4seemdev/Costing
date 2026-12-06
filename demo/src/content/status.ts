@@ -7,6 +7,7 @@ export const reportStatusCopy = {
 } satisfies Record<DailyReport['status'], string>;
 
 export const reversalStatusCopy = 'Read-only draft: return to the original report to review the approved entry.';
+export const varianceSignCopy = 'A positive variance means actual is above standard (unfavorable). A negative variance means actual is below standard (favorable).';
 export const catalogActionCopy = {
   print: 'Choose a product before printing a card.',
   previous: 'The first page is already open.',

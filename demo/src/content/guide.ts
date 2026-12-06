@@ -22,7 +22,7 @@ export const pageReadingNotes = {
   daily: [
     'Enter plates produced, materials used, scrap, and downtime.',
     'Use the validation links to find fields that need attention.',
-    'Compare actual and standard costs. A positive cost variance is unfavorable.',
+    'Compare actual and standard costs. A positive variance means actual is above standard (unfavorable).',
     'Approve a submitted report and use a reversal entry to offset an approved report.',
     'Use Reset example to restore the invented report.',
   ],

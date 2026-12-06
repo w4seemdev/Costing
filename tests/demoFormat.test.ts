@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { money, percent, quantity, varianceMoney } from '../demo/src/format';
+import { money, percent, quantity, varianceMoney, variancePercent } from '../demo/src/format';
 import { dec } from '../src/engine/money';
 
 describe('demo number formatting', () => {
@@ -40,6 +40,14 @@ describe('variance money formatting', () => {
   it.each([[0.005, '+0.01'], [-0.005, '-0.01'], [0, '0.00'], [0.001, '<0.01'], [-0.001, '<0.01']] as const)(
     'formats variance %s without a misleading signed zero', (variance, expected) => {
       expect(varianceMoney(dec(variance))).toBe(expected);
+    },
+  );
+});
+
+describe('variance percentage formatting', () => {
+  it.each([[0.025, '+2.50%'], [-0.025, '-2.50%'], [0, '0.00%'], [0.00001, '<0.01%'], [-0.00001, '<0.01%']] as const)(
+    'formats a fractional variance of %s without a misleading signed zero', (variance, expected) => {
+      expect(variancePercent(dec(variance))).toBe(expected);
     },
   );
 });

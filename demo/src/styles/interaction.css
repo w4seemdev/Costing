@@ -12,6 +12,7 @@
 }
 
 .glossary-unit { color: var(--muted); }
+.variance-direction { display: block; color: var(--muted); font-size: var(--text-xs); }
 
 .info-tip-trigger.button {
   min-inline-size: var(--space-8);

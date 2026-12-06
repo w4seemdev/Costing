@@ -10,6 +10,7 @@ import { rankProducts, topContributors, varianceBridge } from './executiveModel'
 import { money, percent, varianceMoney } from './format';
 import { TermHeading } from './GlossaryTip';
 import type { GlossaryKey } from './content/glossary';
+import { varianceSignCopy } from './content/status';
 import { Icon } from './Icon';
 import { costVariancePresentation } from './reportPresentation';
 import { Button, Card, EmptyState, FormField, Select } from './ui';
@@ -179,7 +180,7 @@ export function BridgeChart({ bridge }: { bridge: Bridge | null }) {
             table={<BridgeTable bridge={bridge} />}>
             <BridgePlot bridge={bridge} />
           </ChartDataView>
-          <p className="chart-note">Mix and yield explain usage. Scrap is valued separately at {money(bridge.scrapPerM2)} {perArea}. Figures are rounded for display.</p>
+          <p className="chart-note">{varianceSignCopy} Mix and yield explain usage. Scrap is valued separately at {money(bridge.scrapPerM2)} {perArea}. Figures are rounded for display.</p>
         </>
       )}
     </Card>

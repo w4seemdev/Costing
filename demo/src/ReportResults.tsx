@@ -1,11 +1,13 @@
+import type Decimal from 'decimal.js';
 import type { ActualCostResult } from '../../src/engine/actualCost';
 import type { marginAtPrice } from '../../src/engine/pricing';
 import type { StandardCostResult } from '../../src/engine/types';
 import type { conversionVariances, MaterialVarianceResult } from '../../src/engine/variances';
 import { states } from './content/states';
 import type { GlossaryKey } from './content/glossary';
+import { varianceSignCopy } from './content/status';
 import { reportProduct } from './data/sample';
-import { money, percent, quantity, varianceMoney } from './format';
+import { money, percent, quantity, varianceMoney, variancePercent } from './format';
 import { TermHeading, TermLabel } from './GlossaryTip';
 import { NumberInput, type NumberInputs } from './NumberInput';
 import { costVariancePresentation } from './reportPresentation';
@@ -38,7 +40,7 @@ function CostComparison({ complete, standard, actual }: Pick<ReportResultsProps,
           detail={variance?.detail} tone={variance?.tone ?? 'neutral'} />
         <StatCard label={<TermLabel term="goodArea">Good production area (m²)</TermLabel>} value={actual ? quantity(actual.goodAreaM2) : unavailable} />
       </dl>
-      {difference !== null && <p>Figures are rounded for display.</p>}
+      {difference !== null && <p>{varianceSignCopy} Figures are rounded for display.</p>}
       {(!actual || !standard) && (
         <div role="status">
           {complete ? <ErrorState heading={states.reportCostUnavailable.title}>{states.reportCostUnavailable.description}</ErrorState>
@@ -60,11 +62,21 @@ function ValueCell({ children }: { children: string }) {
   return <td className="number"><bdi>{children}</bdi></td>;
 }
 
+function VarianceCell({ value, percentage = false }: { value: Decimal | null; percentage?: boolean }) {
+  if (value === null) return <ValueCell>{unavailable}</ValueCell>;
+  return (
+    <td className="number">
+      <bdi>{percentage ? variancePercent(value) : varianceMoney(value)}</bdi>
+      <small className="variance-direction">{costVariancePresentation(value).detail}</small>
+    </td>
+  );
+}
+
 function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'>) {
   return (
     <Card>
       <h2>Material variances</h2>
-      <p>Positive means actual is above standard (unfavorable). Usage variance = mix variance + yield variance.</p>
+      <p>{varianceSignCopy} Mix variance and yield variance add up to usage variance.</p>
       {material ? (
         <Table label="Material variance table">
           <thead>
@@ -78,18 +90,17 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
               <tr key={row.recipeRow}>
                 <th scope="row"><bdi>{reportProduct.recipe[row.recipeRow]?.name}</bdi></th>
                 <ValueCell>{quantity(row.SQ)}</ValueCell><ValueCell>{quantity(row.AQ)}</ValueCell>
-                <ValueCell>{money(row.SP)}</ValueCell><ValueCell>{money(row.AP)}</ValueCell><ValueCell>{money(row.usage)}</ValueCell>
-                <ValueCell>{row.usagePct === null ? unavailable : percent(row.usagePct)}</ValueCell>
-                <ValueCell>{money(row.price)}</ValueCell><ValueCell>{money(row.mix)}</ValueCell><ValueCell>{money(row.yield)}</ValueCell>
+                <ValueCell>{money(row.SP)}</ValueCell><ValueCell>{money(row.AP)}</ValueCell><VarianceCell value={row.usage} />
+                <VarianceCell value={row.usagePct} percentage />
+                <VarianceCell value={row.price} /><VarianceCell value={row.mix} /><VarianceCell value={row.yield} />
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
               <th scope="row" colSpan={5}>Total</th>
-              <ValueCell>{money(material.totals.usage)}</ValueCell><ValueCell>{unavailable}</ValueCell>
-              <ValueCell>{money(material.totals.price)}</ValueCell><ValueCell>{money(material.totals.mix)}</ValueCell>
-              <ValueCell>{money(material.totals.yield)}</ValueCell>
+              <VarianceCell value={material.totals.usage} /><ValueCell>{unavailable}</ValueCell>
+              <VarianceCell value={material.totals.price} /><VarianceCell value={material.totals.mix} /><VarianceCell value={material.totals.yield} />
             </tr>
           </tfoot>
         </Table>
@@ -99,16 +110,21 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
   );
 }
 
+function VarianceStat({ term, value }: { term: GlossaryKey; value: Decimal }) {
+  const presentation = costVariancePresentation(value);
+  return <StatCard label={<TermLabel term={term} />} value={varianceMoney(value)} detail={presentation.detail} tone={presentation.tone} />;
+}
+
 function ConversionVariancePanel({ conversion }: Pick<ReportResultsProps, 'conversion'>) {
   return (
     <Card>
       <TermHeading term="conversionVariance">Conversion variances and scrap cost (SAR)</TermHeading>
       {conversion ? (
         <dl className="metrics">
-          <StatCard label={<TermLabel term="laborVariance" />} value={money(conversion.labor)} />
-          <StatCard label={<TermLabel term="overheadVariance" />} value={money(conversion.overhead)} />
-          <StatCard label={<TermLabel term="packagingVariance" />} value={money(conversion.packaging)} />
-          <StatCard label={<TermLabel term="scrapCost" />} value={money(conversion.scrapCost)} />
+          <VarianceStat term="laborVariance" value={conversion.labor} />
+          <VarianceStat term="overheadVariance" value={conversion.overhead} />
+          <VarianceStat term="packagingVariance" value={conversion.packaging} />
+          <StatCard label={<TermLabel term="scrapCost" />} value={money(conversion.scrapCost)} detail="Separate cost estimate" />
         </dl>
       ) : <EmptyState heading={states.reportConversionCostsNeeded.title}>{states.reportConversionCostsNeeded.description}</EmptyState>}
       {conversion && <p>Scrap cost values lost production at standard cost and is shown separately from the cost difference.</p>}
