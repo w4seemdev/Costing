@@ -14,7 +14,7 @@ import { ReportStatus } from './ReportStatus';
 import { ReversalView } from './ReversalView';
 import { Alert, Button } from './ui';
 import { reportValidationState } from './reportValidation';
-import { approveReport, openReportReversal } from './reportWorkflow';
+import { approveReport, openReportReversal, resetReportExample } from './reportWorkflow';
 
 function tryCalculate<T>(calculate: () => T): T | null {
   try {
@@ -179,8 +179,9 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
   }
 
   function resetExample() {
-    setReport(structuredClone(sampleReport));
-    setSalePrice(sampleSalePrice);
+    const initial = resetReportExample(sampleReport, sampleSalePrice);
+    setReport(initial.report);
+    setSalePrice(initial.salePrice);
     setReversal(null);
     if (showReversal) showOriginalReport();
   }
