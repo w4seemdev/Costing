@@ -4,7 +4,7 @@ import type { StandardCostResult } from '../../src/engine/types';
 import type { conversionVariances, MaterialVarianceResult } from '../../src/engine/variances';
 import { reportProduct } from './data/sample';
 import { money, percent, quantity, varianceMoney } from './format';
-import { NumberField } from './ReportFields';
+import { NumberField, type NumberInputs } from './ReportFields';
 import { costVariancePresentation } from './reportPresentation';
 import { Alert, Card, DataTable, Stat } from './ui';
 
@@ -16,7 +16,7 @@ interface ReportResultsProps {
   conversion: ReturnType<typeof conversionVariances> | null;
   margin: ReturnType<typeof marginAtPrice> | null;
   salePrice: number;
-  setSalePrice: (value: number) => void;
+  numbers: NumberInputs;
 }
 
 const unavailable = '—';
@@ -38,7 +38,7 @@ function CostComparison({ complete, standard, actual }: Pick<ReportResultsProps,
       {difference !== null && <p>Figures are rounded for display.</p>}
       {(!actual || !standard) && (
         <Alert tone="warning" role="status">
-          {complete ? 'Cost calculation is unavailable. Review the report inputs.' : 'Complete the required fields to calculate costs.'}
+          {complete ? 'Cost calculation is unavailable. Review the report validation messages.' : 'Correct the highlighted report fields to calculate costs.'}
         </Alert>
       )}
     </Card>
@@ -109,28 +109,28 @@ function ConversionVariancePanel({ conversion }: Pick<ReportResultsProps, 'conve
   );
 }
 
-function MarginPanel({ actual, margin, salePrice, setSalePrice }: Pick<ReportResultsProps, 'actual' | 'margin' | 'salePrice' | 'setSalePrice'>) {
+function MarginPanel({ actual, margin, salePrice, numbers }: Pick<ReportResultsProps, 'actual' | 'margin' | 'salePrice' | 'numbers'>) {
   return (
     <Card>
       <h2>Sales margin</h2>
-      <NumberField label="Sale price (SAR/m²)" value={salePrice} onChange={setSalePrice} />
+      <NumberField label="Sale price (SAR/m²)" path="salePrice" value={salePrice} numbers={numbers} />
       {margin && (
         <dl className="metrics">
           <Stat label="Margin (SAR/m²)" value={money(margin.margin)} />
           <Stat label="Margin (%)" value={percent(margin.marginPct)} />
         </dl>
       )}
-      {actual && !margin && <Alert tone="warning" role="status">Enter a sale price greater than zero.</Alert>}
+      {actual && !margin && !numbers.issues.salePrice && <Alert tone="warning" role="status">Review the sale price to calculate margin.</Alert>}
       {!actual && <p>Sales margin requires a calculated actual cost.</p>}
     </Card>
   );
 }
 
-export function ReportResults({ complete, standard, actual, material, conversion, margin, salePrice, setSalePrice }: ReportResultsProps) {
+export function ReportResults({ complete, standard, actual, material, conversion, margin, salePrice, numbers }: ReportResultsProps) {
   return (
     <div className="report-results">
       <CostComparison complete={complete} standard={standard} actual={actual} />
-      <MarginPanel actual={actual} margin={margin} salePrice={salePrice} setSalePrice={setSalePrice} />
+      <MarginPanel actual={actual} margin={margin} salePrice={salePrice} numbers={numbers} />
       <MaterialVarianceTable material={material} />
       <ConversionVariancePanel conversion={conversion} />
     </div>

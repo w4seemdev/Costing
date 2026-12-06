@@ -1,31 +1,60 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import { isIsoDate } from '../../src/engine/guard';
 import type { ActualMaterialLine, DailyReport, ScrapLine } from '../../src/engine/types';
 import type { Issue } from '../../src/engine/validateReport';
+import { parseReportNumber, reportFieldId, reportNumberRule, type NumberIssue, type ReportNumberDraft,
+  type ReportNumberIssues, type ReportNumberPath } from './reportNumbers';
 import { reportIssueSection, reportSectionId, reportSectionLabels, type ReportIssueSection } from './reportPresentation';
 import { Alert, Field } from './ui';
 
 type SetReport = Dispatch<SetStateAction<DailyReport>>;
-type OptionalQuantity = 'declaredAreaM2' | 'declaredMaterialKgTotal';
 type EditableReportSection = Exclude<ReportIssueSection, 'status'>;
+
+export interface NumberInputs {
+  draft: ReportNumberDraft;
+  issues: ReportNumberIssues;
+  onChange: (path: ReportNumberPath, value: string) => void;
+}
 
 interface NumberFieldProps {
   label: string;
+  path: ReportNumberPath;
   value: number | undefined;
-  onChange: (value: number) => void;
-  step?: number;
+  numbers: NumberInputs;
 }
 
-export function NumberField({ label, value, onChange, step }: NumberFieldProps) {
+function FieldFeedback({ id, issue }: { id: string; issue: NumberIssue }) {
+  return <span id={id} className={`notice notice-${issue.tone} field-feedback`}>{issue.message}</span>;
+}
+
+export function NumberField({ label, path, value, numbers }: NumberFieldProps) {
+  const id = reportFieldId(path);
+  const text = numbers.draft[path] ?? String(value ?? '');
+  const issue = numbers.issues[path];
+  const rule = reportNumberRule(path);
+
+  function normalize() {
+    const parsed = parseReportNumber(text, rule);
+    const normalized = parsed.kind === 'value' ? String(parsed.value) : parsed.kind === 'omitted' ? '' : text;
+    if (normalized !== text) numbers.onChange(path, normalized);
+  }
+
   return (
-    <Field label={label}>
+    <Field label={<span id={`${id}-label`}>{label}</span>}>
       <input
-        type="number"
+        id={id}
+        type="text"
+        className="number"
         dir="ltr"
-        step={step ?? 'any'}
-        inputMode={step === 1 ? 'numeric' : 'decimal'}
-        value={value !== undefined && Number.isFinite(value) ? value : ''}
-        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+        inputMode={rule === 'positive-integer' ? 'numeric' : 'decimal'}
+        value={text}
+        aria-labelledby={`${id}-label`}
+        aria-invalid={issue !== undefined || undefined}
+        aria-describedby={issue && `${id}-feedback`}
+        onChange={(event) => numbers.onChange(path, event.currentTarget.value)}
+        onBlur={normalize}
       />
+      {issue && <FieldFeedback id={`${id}-feedback`} issue={issue} />}
     </Field>
   );
 }
@@ -35,6 +64,7 @@ interface FieldGroupProps {
   setReport: SetReport;
   disabled: boolean;
   issues: readonly Issue[];
+  numbers: NumberInputs;
 }
 
 export function ReportIssueList({ issues, section }: { issues: readonly Issue[]; section?: EditableReportSection }) {
@@ -74,16 +104,10 @@ function ReportFieldset({ section, disabled, issues, children }: Pick<FieldGroup
   );
 }
 
-function updateOptionalQuantity(setReport: SetReport, field: OptionalQuantity, value: number) {
-  setReport((current) => {
-    const next = { ...current };
-    if (Number.isNaN(value)) delete next[field];
-    else next[field] = value;
-    return next;
-  });
-}
+function ProductionFields({ report, setReport, disabled, issues, numbers }: FieldGroupProps) {
+  const dateId = reportFieldId('date');
+  const missingDate = !isIsoDate(report.date);
 
-function ProductionFields({ report, setReport, disabled, issues }: FieldGroupProps) {
   function updateReport(patch: Partial<DailyReport>) {
     setReport((current) => ({ ...current, ...patch }));
   }
@@ -91,23 +115,27 @@ function ProductionFields({ report, setReport, disabled, issues }: FieldGroupPro
   return (
     <ReportFieldset section="production" disabled={disabled} issues={issues}>
       <div className="field-grid">
-        <Field label="Report date">
-          <input type="date" value={report.date} onChange={(event) => updateReport({ date: event.currentTarget.value })} />
+        <Field label={<span id={`${dateId}-label`}>Report date</span>}>
+          <input id={dateId} type="date" value={report.date} aria-invalid={missingDate || undefined}
+            aria-labelledby={`${dateId}-label`}
+            aria-describedby={missingDate ? `${dateId}-feedback` : undefined}
+            onChange={(event) => updateReport({ date: event.currentTarget.value })} />
+          {missingDate && <FieldFeedback id={`${dateId}-feedback`} issue={{ tone: 'error', message: 'Choose a report date.' }} />}
         </Field>
-        <NumberField label="Plates produced" value={report.plates} step={1} onChange={(plates) => updateReport({ plates })} />
-        <NumberField label="Area per plate (m²)" value={report.areaPerPlateM2} onChange={(areaPerPlateM2) => updateReport({ areaPerPlateM2 })} />
-        <NumberField label="Total plates for the day" value={report.dayTotalPlates} step={1} onChange={(dayTotalPlates) => updateReport({ dayTotalPlates })} />
-        <NumberField label="Declared area (m²), optional" value={report.declaredAreaM2}
-          onChange={(value) => updateOptionalQuantity(setReport, 'declaredAreaM2', value)} />
+        <NumberField label="Plates produced" path="plates" value={report.plates} numbers={numbers} />
+        <NumberField label="Area per plate (m²)" path="areaPerPlateM2" value={report.areaPerPlateM2} numbers={numbers} />
+        <NumberField label="Total plates for the day" path="dayTotalPlates" value={report.dayTotalPlates} numbers={numbers} />
+        <NumberField label="Declared area (m²), optional" path="declaredAreaM2" value={report.declaredAreaM2} numbers={numbers} />
       </div>
       <Field label="Report notes">
-        <textarea dir="auto" rows={2} value={report.notes} onChange={(event) => updateReport({ notes: event.currentTarget.value })} />
+        <textarea id={reportFieldId('notes')} dir="auto" rows={2} value={report.notes}
+          onChange={(event) => updateReport({ notes: event.currentTarget.value })} />
       </Field>
     </ReportFieldset>
   );
 }
 
-function MaterialFields({ report, setReport, disabled, issues }: FieldGroupProps) {
+function MaterialFields({ report, setReport, disabled, issues, numbers }: FieldGroupProps) {
   function updateMaterial(index: number, patch: Partial<ActualMaterialLine>) {
     setReport((current) => ({
       ...current,
@@ -120,21 +148,23 @@ function MaterialFields({ report, setReport, disabled, issues }: FieldGroupProps
       {report.materials.map(({ material, kg, comment }, index) => (
         <div className="field-grid" key={index}>
           <Field label="Material">
-            <input dir="auto" value={material} onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />
+            <input id={reportFieldId(`materials[${index}].material`)} dir="auto" value={material}
+              onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />
           </Field>
-          <NumberField label="Quantity (kg)" value={kg} onChange={(value) => updateMaterial(index, { kg: value })} />
+          <NumberField label="Quantity (kg)" path={`materials[${index}].kg`} value={kg} numbers={numbers} />
           <Field label="Comment" className="field-wide">
-            <input dir="auto" value={comment ?? ''} onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />
+            <input id={reportFieldId(`materials[${index}].comment`)} dir="auto" value={comment ?? ''}
+              onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />
           </Field>
         </div>
       ))}
-      <NumberField label="Declared material total (kg), optional" value={report.declaredMaterialKgTotal}
-        onChange={(value) => updateOptionalQuantity(setReport, 'declaredMaterialKgTotal', value)} />
+      <NumberField label="Declared material total (kg), optional" path="declaredMaterialKgTotal"
+        value={report.declaredMaterialKgTotal} numbers={numbers} />
     </ReportFieldset>
   );
 }
 
-function ScrapFields({ report, setReport, disabled, issues }: FieldGroupProps) {
+function ScrapFields({ report, setReport, disabled, issues, numbers }: FieldGroupProps) {
   function updateScrap(index: number, patch: Partial<ScrapLine>) {
     setReport((current) => ({
       ...current,
@@ -146,9 +176,9 @@ function ScrapFields({ report, setReport, disabled, issues }: FieldGroupProps) {
     <ReportFieldset section="scrap" disabled={disabled} issues={issues}>
       {report.scrap.map(({ qty, unit, reason }, index) => (
         <div className="field-grid" key={index}>
-          <NumberField label="Scrap quantity" value={qty} onChange={(value) => updateScrap(index, { qty: value })} />
+          <NumberField label="Scrap quantity" path={`scrap[${index}].qty`} value={qty} numbers={numbers} />
           <Field label="Scrap unit">
-            <select value={unit ?? ''} onChange={(event) => {
+            <select id={reportFieldId(`scrap[${index}].unit`)} value={unit ?? ''} onChange={(event) => {
               const value = event.currentTarget.value;
               updateScrap(index, { unit: value === 'plate' || value === 'm2' ? value : null });
             }}>
@@ -158,7 +188,8 @@ function ScrapFields({ report, setReport, disabled, issues }: FieldGroupProps) {
             </select>
           </Field>
           <Field label="Scrap reason" className="field-wide">
-            <input dir="auto" value={reason} onChange={(event) => updateScrap(index, { reason: event.currentTarget.value })} />
+            <input id={reportFieldId(`scrap[${index}].reason`)} dir="auto" value={reason}
+              onChange={(event) => updateScrap(index, { reason: event.currentTarget.value })} />
           </Field>
         </div>
       ))}
@@ -167,14 +198,12 @@ function ScrapFields({ report, setReport, disabled, issues }: FieldGroupProps) {
   );
 }
 
-function DowntimeFields({ report, setReport, disabled, issues }: FieldGroupProps) {
+function DowntimeFields({ report, disabled, issues, numbers }: FieldGroupProps) {
   return (
     <ReportFieldset section="downtime" disabled={disabled} issues={issues}>
       <div className="field-grid">
-        <NumberField label="Shift length (min)" value={report.shiftMin}
-          onChange={(shiftMin) => setReport((current) => ({ ...current, shiftMin }))} />
-        <NumberField label="Downtime (min)" value={report.downtimeMin}
-          onChange={(downtimeMin) => setReport((current) => ({ ...current, downtimeMin }))} />
+        <NumberField label="Shift length (min)" path="shiftMin" value={report.shiftMin} numbers={numbers} />
+        <NumberField label="Downtime (min)" path="downtimeMin" value={report.downtimeMin} numbers={numbers} />
       </div>
     </ReportFieldset>
   );

@@ -13,6 +13,7 @@ import { ReportResults } from './ReportResults';
 import { ReportStatus } from './ReportStatus';
 import { ReversalView } from './ReversalView';
 import { Alert, Button } from './ui';
+import { parseReportNumber, readReportNumbers, reportNumberRule, type ReportNumberDraft, type ReportNumberPath } from './reportNumbers';
 import { reportValidationState } from './reportValidation';
 import { approveReport, openReportReversal, resetReportExample } from './reportWorkflow';
 
@@ -22,13 +23,6 @@ function tryCalculate<T>(calculate: () => T): T | null {
   } catch {
     return null;
   }
-}
-
-function requiredNumbersEntered(report: DailyReport): boolean {
-  return [
-    report.plates, report.areaPerPlateM2, report.dayTotalPlates, report.shiftMin, report.downtimeMin,
-    ...report.materials.map(({ kg }) => kg), ...report.scrap.map(({ qty }) => qty),
-  ].every(Number.isFinite);
 }
 
 function reportStandardQuantities(report: DailyReport) {
@@ -42,8 +36,8 @@ function reportStandardQuantities(report: DailyReport) {
     .map((sq, recipeRow) => ({ recipeRow, sq: sq.toNumber() }));
 }
 
-function analyzeReport(report: DailyReport, linkedOverhead: boolean) {
-  const complete = isIsoDate(report.date) && requiredNumbersEntered(report);
+function analyzeReport(report: DailyReport, linkedOverhead: boolean, validNumbers: boolean) {
+  const complete = isIsoDate(report.date) && validNumbers;
   const standard = tryCalculate(() => costProduct(reportProduct, linkedOverhead));
   const standardQty = tryCalculate(() => reportStandardQuantities(report));
   const issues = tryCalculate(() => validateReport(report, {
@@ -75,7 +69,7 @@ function ValidationMessages({ complete, issues }: Pick<ReportAnalysis, 'complete
   return (
     <section aria-live="polite" aria-label="Report validation">
       <h3>Report validation</h3>
-      {state === 'incomplete' && <Alert tone="warning">Complete the required fields to finish validation.</Alert>}
+      {state === 'incomplete' && <Alert tone="warning">Check the highlighted report fields to finish validation.</Alert>}
       {state === 'unavailable' && <Alert tone="warning">Review the report date and required fields to finish validation.</Alert>}
       {state === 'valid' && <Alert tone="success">The report passed validation.</Alert>}
       <ReportIssueList issues={issues ?? []} />
@@ -87,7 +81,8 @@ interface OriginalReportProps {
   report: DailyReport;
   setReport: Dispatch<SetStateAction<DailyReport>>;
   salePrice: number;
-  setSalePrice: (value: number) => void;
+  numberDraft: ReportNumberDraft;
+  onNumberChange: (path: ReportNumberPath, value: string) => void;
   linkedOverhead: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   hasReversal: boolean;
@@ -96,17 +91,21 @@ interface OriginalReportProps {
 }
 
 function OriginalReport({
-  report, setReport, salePrice, setSalePrice, linkedOverhead, headingRef, hasReversal, onReversal, onReset,
+  report, setReport, salePrice, numberDraft, onNumberChange, linkedOverhead, headingRef, hasReversal, onReversal, onReset,
 }: OriginalReportProps) {
-  const analysis = analyzeReport(report, linkedOverhead);
+  const entered = readReportNumbers(report, numberDraft);
+  const analysis = analyzeReport(entered.report, linkedOverhead, Object.keys(entered.issues).length === 0);
   const { actual } = analysis;
-  const margin = actual === null ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, salePrice));
+  const sale = parseReportNumber(numberDraft.salePrice ?? String(salePrice), reportNumberRule('salePrice'));
+  const margin = actual === null || sale.kind !== 'value' ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, sale.value));
+  const issues = sale.kind === 'invalid' ? { ...entered.issues, salePrice: sale.issue } : entered.issues;
+  const numbers = { draft: numberDraft, issues, onChange: onNumberChange };
   const editable = canEdit(report);
   const canSend = editable && actual !== null && analysis.issues !== null && canSubmit(analysis.issues);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canSend) setReport((current) => canEdit(current) ? { ...current, status: 'submitted' } : current);
+    if (canSend) setReport((current) => canEdit(current) ? { ...entered.report, status: 'submitted' } : current);
   }
 
   return (
@@ -123,7 +122,7 @@ function OriginalReport({
         <form className="panel report-form" onSubmit={submit} noValidate>
           <h2>Report inputs</h2>
           <ValidationMessages complete={analysis.complete} issues={analysis.issues} />
-          <ReportFields report={report} setReport={setReport} disabled={!editable} issues={analysis.issues ?? []} />
+          <ReportFields report={report} setReport={setReport} disabled={!editable} issues={analysis.issues ?? []} numbers={numbers} />
           <div className="submit-row">
             {editable && <Button type="submit" disabled={!canSend}>Submit report</Button>}
             {report.status === 'submitted' && <Button onClick={() => setReport(approveReport)}>Approve report</Button>}
@@ -134,7 +133,7 @@ function OriginalReport({
             {report.status === 'approved' && <p role="status">Report approved for this session.</p>}
           </div>
         </form>
-        <ReportResults {...analysis} margin={margin} salePrice={salePrice} setSalePrice={setSalePrice} />
+        <ReportResults {...analysis} margin={margin} salePrice={salePrice} numbers={numbers} />
       </div>
     </div>
   );
@@ -162,6 +161,7 @@ const sampleSalePrice = 20;
 export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean }) {
   const [report, setReport] = useState(() => structuredClone(sampleReport));
   const [salePrice, setSalePrice] = useState(sampleSalePrice);
+  const [numberDraft, setNumberDraft] = useState<ReportNumberDraft>({});
   const [reversal, setReversal] = useState<DailyReport | null>(null);
   const [showReversal, setShowReversal] = useState(false);
   const { originalHeading, reversalView, restoreOriginalFocus } = useReportFocus(showReversal);
@@ -182,6 +182,7 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
     const initial = resetReportExample(sampleReport, sampleSalePrice);
     setReport(initial.report);
     setSalePrice(initial.salePrice);
+    setNumberDraft({});
     setReversal(null);
     if (showReversal) showOriginalReport();
   }
@@ -196,7 +197,8 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
   }
 
   return (
-    <OriginalReport report={report} setReport={setReport} salePrice={salePrice} setSalePrice={setSalePrice}
+    <OriginalReport report={report} setReport={setReport} salePrice={salePrice} numberDraft={numberDraft}
+      onNumberChange={(path, value) => setNumberDraft((current) => ({ ...current, [path]: value }))}
       linkedOverhead={linkedOverhead} headingRef={originalHeading} hasReversal={reversal !== null}
       onReversal={showReversalEntry} onReset={resetExample} />
   );
