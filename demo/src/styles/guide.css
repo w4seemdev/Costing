@@ -1,0 +1,75 @@
+.page-reading-guide {
+  margin-block-end: var(--space-4);
+  padding: 0;
+}
+
+.guide-disclosure {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: var(--space-12);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+  list-style: none;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+
+.guide-disclosure::-webkit-details-marker { display: none; }
+.guide-disclosure:hover { background: var(--surface-hover); }
+.guide-disclosure:active { background: var(--surface-active); }
+.guide-disclosure .icon { color: var(--accent-dark); transition: transform var(--motion-fast) var(--motion-ease); }
+:is(.page-reading-guide, .glossary-term)[open] > .guide-disclosure .icon { transform: rotate(90deg); }
+
+.page-reading-guide > ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4) var(--space-10);
+}
+
+.guide-steps, .guide-scope { margin: 0; padding-inline-start: var(--space-6); }
+.guide-steps > li { padding: var(--space-3) 0 var(--space-3) var(--space-2); }
+.guide-steps > li + li { border-block-start: 1px solid var(--line); }
+.guide-steps > li::marker { color: var(--accent-dark); font-weight: var(--weight-bold); }
+
+.guide-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+.guide-step p { margin-block-start: var(--space-1); }
+.guide-scope > li + li { margin-block-start: var(--space-1); }
+.guide-result-count { color: var(--muted); font-size: var(--text-sm); }
+
+.glossary-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glossary-term { border: 1px solid var(--line); border-radius: var(--radius-md); }
+
+.glossary-explanation {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.glossary-explanation dt { font-weight: var(--weight-bold); }
+.glossary-explanation dd { margin: 0; color: var(--muted); }
+.glossary-explanation dd + dt { margin-block-start: var(--space-2); }
+
+@media (max-width: 48rem) {
+  .guide-step, .glossary-list { grid-template-columns: minmax(0, 1fr); }
+  .guide-step .button { justify-self: start; }
+}

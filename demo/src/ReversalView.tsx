@@ -1,7 +1,9 @@
 import type { DailyReport } from '../../src/engine/types';
+import { states } from './content/states';
+import { reversalStatusCopy } from './content/status';
 import { quantity } from './format';
 import { Icon } from './Icon';
-import { Badge, Button, Card, Table } from './ui';
+import { Badge, Button, Card, EmptyState, Table } from './ui';
 
 function ReversalQuantities({ report }: { report: DailyReport }) {
   const quantities = [
@@ -33,7 +35,7 @@ function ReversalLines({ report }: { report: DailyReport }) {
         </tbody>
       </Table>
       <h3>Reversed scrap</h3>
-      {report.scrap.length === 0 ? <p>No scrap was recorded.</p> : (
+      {report.scrap.length === 0 ? <EmptyState heading={states.reversalNoScrap.title}>{states.reversalNoScrap.description}</EmptyState> : (
         <Table label="Reversed scrap">
           <thead><tr><th scope="col" className="amount-cell">Quantity</th><th scope="col">Unit</th><th scope="col">Reason</th></tr></thead>
           <tbody>
@@ -58,6 +60,7 @@ export function ReversalView({ report, onBack, onReset }: { report: DailyReport;
           <Button variant="danger" className="screen-only" onClick={onReset}>Reset example</Button>
         </div>
       </div>
+      <p>{reversalStatusCopy}</p>
       <p><bdi>{report.date}</bdi></p>
       <a className="reversal-link" href="#original-report" onClick={(event) => {
         event.preventDefault();

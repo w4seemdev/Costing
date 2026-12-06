@@ -27,6 +27,7 @@
 .report-heading h2 { overflow-wrap: anywhere; }
 .report-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .report-heading .report-status { flex: 0 1 32rem; inline-size: 100%; }
+.report-workflow-copy { flex: 1 0 100%; color: var(--muted); }
 
 .issue-list {
   display: grid;
@@ -41,15 +42,23 @@
   text-underline-offset: 0.15em;
 }
 
-.section-issues {
-  margin: var(--space-2) 0 0;
-  padding-inline-start: 0;
-  list-style: none;
-  color: var(--muted);
-  font-size: var(--text-sm);
+.report-feedback-details, .field-feedback { display: grid; gap: var(--space-1); }
+fieldset > .report-feedback-details { margin-block-start: var(--space-2); }
+.report-field-with-tip { position: relative; min-inline-size: 0; }
+.report-field-with-tip > .field > span:first-child {
+  min-block-size: var(--space-6);
+  padding-inline-end: calc(var(--space-10) + var(--space-1));
 }
+.report-field-tip { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
 
-.section-issues li + li { margin-block-start: var(--space-1); }
+.report-control-context {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .record-quantities {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

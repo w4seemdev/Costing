@@ -8,9 +8,11 @@
   :focus-visible { outline: none; }
 
   .erp-sidebar, .erp-topbar, .skip-link, .navigation-drawer, .mobile-navigation,
-  .product-actions, .screen-only, .info-tip, .info-tip-content, .submit-row, .issue-list a {
+  .product-actions, .screen-only, .info-tip, .info-tip-content, .submit-row {
     display: none !important;
   }
+
+  .issue-list a { color: inherit; text-decoration: none; }
 
   .erp-shell, .erp-workspace, .erp-content, .product-view, .product-grid,
   .daily-report, .report-layout, .report-form, .report-results {

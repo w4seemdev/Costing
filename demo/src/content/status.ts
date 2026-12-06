@@ -7,6 +7,11 @@ export const reportStatusCopy = {
 } satisfies Record<DailyReport['status'], string>;
 
 export const reversalStatusCopy = 'Read-only draft: return to the original report to review the approved entry.';
+export const catalogActionCopy = {
+  print: 'Choose a product before printing a card.',
+  previous: 'The first page is already open.',
+  next: 'The last page is already open.',
+} as const;
 
 export const actionBlockCopy = {
   incomplete: 'Complete the required fields before continuing.',

@@ -2,8 +2,11 @@ import type { ActualCostResult } from '../../src/engine/actualCost';
 import type { marginAtPrice } from '../../src/engine/pricing';
 import type { StandardCostResult } from '../../src/engine/types';
 import type { conversionVariances, MaterialVarianceResult } from '../../src/engine/variances';
+import { states } from './content/states';
+import type { GlossaryKey } from './content/glossary';
 import { reportProduct } from './data/sample';
 import { money, percent, quantity, varianceMoney } from './format';
+import { TermHeading, TermLabel } from './GlossaryTip';
 import { NumberInput, type NumberInputs } from './NumberInput';
 import { costVariancePresentation } from './reportPresentation';
 import { Alert, Card, EmptyState, ErrorState, StatCard, Table } from './ui';
@@ -29,17 +32,17 @@ function CostComparison({ complete, standard, actual }: Pick<ReportResultsProps,
     <Card className="report-summary">
       <h2>Actual vs. standard cost per m²</h2>
       <dl className="metrics">
-        <StatCard label="Actual cost (SAR/m²)" value={actual ? money(actual.perM2.total) : unavailable} />
-        <StatCard label="Standard cost (SAR/m²)" value={standard ? money(standard.totalCost) : unavailable} />
-        <StatCard label="Cost difference (SAR/m²)" value={difference === null ? unavailable : varianceMoney(difference)}
+        <StatCard label={<TermLabel term="actualCost">Actual cost (SAR/m²)</TermLabel>} value={actual ? money(actual.perM2.total) : unavailable} />
+        <StatCard label={<TermLabel term="standardCost">Standard cost (SAR/m²)</TermLabel>} value={standard ? money(standard.totalCost) : unavailable} />
+        <StatCard label={<TermLabel term="variance">Cost variance (SAR/m²)</TermLabel>} value={difference === null ? unavailable : varianceMoney(difference)}
           detail={variance?.detail} tone={variance?.tone ?? 'neutral'} />
-        <StatCard label="Good production area (m²)" value={actual ? quantity(actual.goodAreaM2) : unavailable} />
+        <StatCard label={<TermLabel term="goodArea">Good production area (m²)</TermLabel>} value={actual ? quantity(actual.goodAreaM2) : unavailable} />
       </dl>
       {difference !== null && <p>Figures are rounded for display.</p>}
       {(!actual || !standard) && (
         <div role="status">
-          {complete ? <ErrorState heading="Cost calculation is unavailable.">Review the report validation messages.</ErrorState>
-            : <EmptyState heading="Report inputs needed">Correct the highlighted report fields to calculate costs.</EmptyState>}
+          {complete ? <ErrorState heading={states.reportCostUnavailable.title}>{states.reportCostUnavailable.description}</ErrorState>
+            : <EmptyState heading={states.reportIncomplete.title}>{states.reportIncomplete.description}</EmptyState>}
         </div>
       )}
     </Card>
@@ -47,9 +50,11 @@ function CostComparison({ complete, standard, actual }: Pick<ReportResultsProps,
 }
 
 const materialHeaders = [
-  'Material', 'Standard qty. (kg)', 'Actual qty. (kg)', 'Standard price (SAR/kg)', 'Actual price (SAR/kg)',
-  'Usage variance (SAR)', 'Usage variance (%)', 'Price variance (SAR)', 'Mix variance (SAR)', 'Yield variance (SAR)',
-];
+  ['Standard quantity (kg)', 'standardQuantity'], ['Actual quantity (kg)', 'actualQuantity'],
+  ['Standard price (SAR/kg)', 'standardMaterialPrice'], ['Actual price (SAR/kg)', 'actualMaterialPrice'],
+  ['Usage variance (SAR)', 'usageVariance'], ['Usage variance (%)', 'usageVariancePercent'],
+  ['Price variance (SAR)', 'priceVariance'], ['Mix variance (SAR)', 'mixVariance'], ['Yield variance (SAR)', 'yieldVariance'],
+] as const satisfies readonly (readonly [string, GlossaryKey])[];
 
 function ValueCell({ children }: { children: string }) {
   return <td className="number"><bdi>{children}</bdi></td>;
@@ -64,7 +69,8 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
         <Table label="Material variance table">
           <thead>
             <tr>
-              {materialHeaders.map((label, index) => <th className={index === 0 ? undefined : 'number'} key={label} scope="col">{label}</th>)}
+              <th scope="col">Material</th>
+              {materialHeaders.map(([label, term]) => <th className="number" key={term} scope="col"><TermLabel term={term}>{label}</TermLabel></th>)}
             </tr>
           </thead>
           <tbody>
@@ -87,7 +93,7 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
             </tr>
           </tfoot>
         </Table>
-      ) : <EmptyState heading="Actual cost needed">Material variances require a calculated actual cost.</EmptyState>}
+      ) : <EmptyState heading={states.reportMaterialCostsNeeded.title}>{states.reportMaterialCostsNeeded.description}</EmptyState>}
       {material && <p>Figures are rounded for display.</p>}
     </Card>
   );
@@ -96,15 +102,15 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
 function ConversionVariancePanel({ conversion }: Pick<ReportResultsProps, 'conversion'>) {
   return (
     <Card>
-      <h2>Conversion variances and scrap cost (SAR)</h2>
+      <TermHeading term="conversionVariance">Conversion variances and scrap cost (SAR)</TermHeading>
       {conversion ? (
         <dl className="metrics">
-          <StatCard label="Labor variance" value={money(conversion.labor)} />
-          <StatCard label="Overhead and depreciation variance" value={money(conversion.overhead)} />
-          <StatCard label="Packaging variance" value={money(conversion.packaging)} />
-          <StatCard label="Scrap cost" value={money(conversion.scrapCost)} />
+          <StatCard label={<TermLabel term="laborVariance" />} value={money(conversion.labor)} />
+          <StatCard label={<TermLabel term="overheadVariance" />} value={money(conversion.overhead)} />
+          <StatCard label={<TermLabel term="packagingVariance" />} value={money(conversion.packaging)} />
+          <StatCard label={<TermLabel term="scrapCost" />} value={money(conversion.scrapCost)} />
         </dl>
-      ) : <EmptyState heading="Cost figures needed">Conversion variances require both actual and standard costs.</EmptyState>}
+      ) : <EmptyState heading={states.reportConversionCostsNeeded.title}>{states.reportConversionCostsNeeded.description}</EmptyState>}
       {conversion && <p>Scrap cost values lost production at standard cost and is shown separately from the cost difference.</p>}
     </Card>
   );
@@ -115,15 +121,18 @@ function MarginPanel({ actual, margin, salePrice, numbers }: Pick<ReportResultsP
     <Card>
       <h2>Sales margin</h2>
       <p>Use the sale price to compare margin estimates for this report.</p>
-      <NumberInput label="Sale price (SAR/m²)" path="salePrice" value={salePrice} numbers={numbers} />
+      <NumberInput label="Sale price (SAR/m²)" term="salePrice" path="salePrice" value={salePrice} numbers={numbers}
+        helper="Enter the selling price per square meter." />
       {margin && (
         <dl className="metrics">
-          <StatCard label="Margin (SAR/m²)" value={money(margin.margin)} />
-          <StatCard label="Margin (%)" value={percent(margin.marginPct)} />
+          <StatCard label={<TermLabel term="margin">Margin (SAR/m²)</TermLabel>} value={money(margin.margin)} />
+          <StatCard label={<TermLabel term="marginPercent">Margin (%)</TermLabel>} value={percent(margin.marginPct)} />
         </dl>
       )}
-      {actual && !margin && !numbers.issues.salePrice && <Alert tone="warning" role="status">Review the sale price to calculate margin.</Alert>}
-      {!actual && <EmptyState heading="Actual cost needed">Sales margin requires a calculated actual cost.</EmptyState>}
+      {actual && !margin && !numbers.issues.salePrice && (
+        <Alert tone="warning" role="status" heading={states.reportMarginUnavailable.title}>{states.reportMarginUnavailable.description}</Alert>
+      )}
+      {!actual && <EmptyState heading={states.reportMarginCostNeeded.title}>{states.reportMarginCostNeeded.description}</EmptyState>}
     </Card>
   );
 }

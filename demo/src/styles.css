@@ -7,6 +7,7 @@
 @import "./styles/standard.css";
 @import "./styles/product.css";
 @import "./styles/report.css";
+@import "./styles/guide.css";
 @import "./styles/print.css";
 
 .toolbar, .section-heading, .submit-row {

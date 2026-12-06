@@ -2,11 +2,14 @@ import type Decimal from 'decimal.js';
 import { useState, type ReactNode } from 'react';
 import { SourceBadge, type CatalogSource } from './AppShell';
 import type { CostedProduct } from './catalog';
+import { states } from './content/states';
 import { ChartDataView, ChartMarkTip, ChartTable } from './ChartDataView';
 import { CostComposition } from './CostComposition';
 import { costComposition } from './dashboardModel';
 import { rankProducts, topContributors, varianceBridge } from './executiveModel';
 import { money, percent, varianceMoney } from './format';
+import { TermHeading } from './GlossaryTip';
+import type { GlossaryKey } from './content/glossary';
 import { Icon } from './Icon';
 import { costVariancePresentation } from './reportPresentation';
 import { Button, Card, EmptyState, FormField, Select } from './ui';
@@ -19,8 +22,8 @@ type Contributors = ReturnType<typeof topContributors>;
 type OpenProduct = (index: number) => void;
 const perArea = 'SAR/m²';
 
-function ChartHeading({ title, source }: { title: string; source: CatalogSource }) {
-  return <div className="chart-heading"><h2>{title}</h2><SourceBadge source={source} /></div>;
+function ChartHeading({ title, term, source }: { title: string; term: GlossaryKey; source: CatalogSource }) {
+  return <div className="chart-heading"><TermHeading term={term}>{title}</TermHeading><SourceBadge source={source} /></div>;
 }
 
 function Axis({ minimum, maximum }: { minimum: Decimal | number; maximum: Decimal }) {
@@ -77,15 +80,15 @@ export function RankingChart({ products, maximum, source, onOpen }: {
   const first = ranks[0];
   return (
     <Card className="executive-card">
-      <ChartHeading title="Standard cost per m² ranking" source={source} />
+      <ChartHeading title="Standard cost per m² ranking" term="standardCost" source={source} />
       <div className="chart-controls">
         <SegmentedControl<RankingOrder> label="Ranking order" value={order} onChange={setOrder}
           options={[{ value: 'highest', label: 'Highest 10' }, { value: 'lowest', label: 'Lowest 10' }]} />
       </div>
       {ranks.length < 2 || !maximum?.gt(0) ? (
-        <EmptyState heading="A ranking needs comparable costs"
+        <EmptyState heading={states.rankingEmpty.title}
           action={first && <Button variant="ghost" onClick={() => onOpen(first.catalogIndex)}>Open Product Card</Button>}>
-          Show at least two products with calculated costs and a positive maximum.
+          {states.rankingEmpty.description}
         </EmptyState>
       ) : (
         <ChartDataView label="Standard cost ranking"
@@ -108,7 +111,7 @@ export function CompositionChart({ products, source, onOpen }: {
   const segments = costComposition(mode === 'average' ? available.map(({ cost }) => cost) : selected ? [selected.cost] : []);
   return (
     <Card className="executive-card">
-      <ChartHeading title="Cost composition" source={source} />
+      <ChartHeading title="Cost composition" term="costComposition" source={source} />
       <SegmentedControl<CompositionMode> label="Cost composition scope" value={mode} onChange={setMode}
         options={[{ value: 'average', label: 'Simple average of all products' }, { value: 'product', label: 'Chosen product' }]} />
       {mode === 'product' && selected && (
@@ -169,8 +172,8 @@ function BridgeTable({ bridge }: { bridge: Bridge }) {
 export function BridgeChart({ bridge }: { bridge: Bridge | null }) {
   return (
     <Card className="executive-card">
-      <ChartHeading title="Standard to actual cost bridge" source="sample" />
-      {bridge === null ? <EmptyState heading="Cost bridge unavailable">Open Daily Report to review the sample inputs.</EmptyState> : (
+      <ChartHeading title="Standard to actual cost bridge" term="varianceBridge" source="sample" />
+      {bridge === null ? <EmptyState heading={states.sampleBridgeUnavailable.title}>{states.sampleBridgeUnavailable.description}</EmptyState> : (
         <>
           <ChartDataView label="Standard to actual cost bridge" summary="The bars show how each variance changes standard cost into actual cost per square meter."
             table={<BridgeTable bridge={bridge} />}>
@@ -186,8 +189,8 @@ export function BridgeChart({ bridge }: { bridge: Bridge | null }) {
 export function ContributorsChart({ contributors }: { contributors: Contributors }) {
   return (
     <Card className="executive-card">
-      <ChartHeading title="Material variance, largest contributors" source="sample" />
-      {contributors.length === 0 ? <EmptyState heading="Material variances unavailable">Open Daily Report to review the sample materials.</EmptyState> : (
+      <ChartHeading title="Material variance, largest contributors" term="materialContributors" source="sample" />
+      {contributors.length === 0 ? <EmptyState heading={states.sampleContributorsUnavailable.title}>{states.sampleContributorsUnavailable.description}</EmptyState> : (
         <>
           <p className="chart-note">Usage plus price variance for the whole sample day, in SAR.</p>
           <ChartDataView label="Largest material contributors"

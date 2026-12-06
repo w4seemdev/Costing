@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { CostedProduct } from './catalog';
-import { costBreakdown } from './costLabels';
+import { states } from './content/states';
+import { costBreakdown, costTerms } from './costLabels';
 import { searchAndSortProducts, type CatalogColumn, type CatalogSort } from './catalogTable';
 import { money, quantity } from './format';
+import { GlossaryTip } from './GlossaryTip';
 import { Icon } from './Icon';
 import { Button, Card, EmptyState, SearchInput, Table } from './ui';
 
@@ -21,10 +23,13 @@ function SortHeader({ column, label, sort, onSort }: {
   return (
     <th scope="col" className={column === 'product' ? 'standard-product' : 'amount-cell'}
       aria-sort={direction === null ? undefined : direction === 'asc' ? 'ascending' : 'descending'}>
-      <Button variant="ghost" className="sort-control" onClick={() => onSort(column)}>
-        <span>{label}{column !== 'product' && <small>SAR/m²</small>}</span>
-        <Icon name={direction === 'asc' ? 'sortUp' : direction === 'desc' ? 'sortDown' : 'sort'} />
-      </Button>
+      <div className="cost-sort-label">
+        <Button variant="ghost" className="sort-control" onClick={() => onSort(column)}>
+          <span>{label}{column !== 'product' && <small>SAR/m²</small>}</span>
+          <Icon name={direction === 'asc' ? 'sortUp' : direction === 'desc' ? 'sortDown' : 'sort'} />
+        </Button>
+        {column !== 'product' && <GlossaryTip term={costTerms[column]} />}
+      </div>
     </th>
   );
 }
@@ -53,7 +58,9 @@ function CostTable({ products, sort, onSort, onOpenProduct, activeIndex }: {
                 <Icon name="forward" />
               </Button>
             </th>
-            {cost === null ? <td colSpan={costBreakdown.length}>Standard cost unavailable.</td> : costBreakdown.map(([key]) => (
+            {cost === null ? <td colSpan={costBreakdown.length}>
+              <strong>{states.standardCostMissing.title}.</strong> {states.standardCostMissing.description}
+            </td> : costBreakdown.map(([key]) => (
               <td className={key === 'totalCost' ? 'amount-cell total-cell' : 'amount-cell'} key={key}><bdi>{money(cost[key])}</bdi></td>
             ))}
           </tr>
@@ -78,10 +85,13 @@ export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenPr
         <div className="standard-search">
           <SearchInput label="Search products" placeholder="Name or code" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
         </div>
-        <label className="toggle-control">
-          <input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.currentTarget.checked)} />
-          Link overhead to production
-        </label>
+        <div className="term-label">
+          <label className="toggle-control">
+            <input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.currentTarget.checked)} />
+            Link overhead to production
+          </label>
+          <GlossaryTip term="linkedOverhead" />
+        </div>
       </div>
       <div className="toolbar">
         <p role="status">Showing {quantity(results.length)} of {quantity(products.length)} products</p>
@@ -89,9 +99,9 @@ export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenPr
       </div>
       {results.length === 0 ? (
         products.length === 0
-          ? <EmptyState heading="No products are available">Load product data to compare standard costs.</EmptyState>
-          : <EmptyState heading="No products match" action={<Button variant="ghost" onClick={() => setQuery('')}>Clear search</Button>}>
-              Search by product name or code, or clear the search to see all products.
+          ? <EmptyState heading={states.catalogEmpty.title}>{states.catalogEmpty.description}</EmptyState>
+          : <EmptyState heading={states.standardSearchEmpty.title} action={<Button variant="ghost" onClick={() => setQuery('')}>Clear search</Button>}>
+              {states.standardSearchEmpty.description}
             </EmptyState>
       ) : <CostTable products={results} sort={sort} onSort={changeSort} onOpenProduct={onOpenProduct} activeIndex={activeIndex} />}
     </Card>

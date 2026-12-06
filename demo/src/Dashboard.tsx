@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { SourceBadge, type CatalogSource } from './AppShell';
 import type { CostedProduct } from './catalog';
+import { catalogActionCopy } from './content/status';
+import { states } from './content/states';
 import { dashboardModel } from './dashboardModel';
 import { dashboardCategories, dashboardInsight, filterDashboard, paginateDashboard } from './dashboardFilters';
 import { BridgeChart, CompositionChart, ContributorsChart, RankingChart } from './ExecutiveCharts';
 import { topContributors, varianceBridge } from './executiveModel';
 import { money, percent, quantity, varianceMoney } from './format';
+import { TermLabel } from './GlossaryTip';
 import { costVariancePresentation } from './reportPresentation';
 import { sampleDayAnalysis, sampleMaterialName } from './reportAnalysis';
 import { Alert, Button, Card, EmptyState, FormField, SearchInput, Select, StatCard, Table } from './ui';
@@ -30,15 +33,15 @@ function ProductStats({ model, source }: { model: Overview; source: CatalogSourc
   const amount = (value: Overview['average']) => value === null ? '—' : money(value);
   return (
     <>
-      <StatCard label="Products analyzed" value={quantity(model.costedCount)} detail="products"
+      <StatCard label={<TermLabel term="productsAnalyzed" />} value={quantity(model.costedCount)} detail="products"
         caption="Products with a calculated standard cost." source={badge} />
-      <StatCard label="Average standard cost per m²" value={amount(model.average)} detail="SAR/m²"
+      <StatCard label={<TermLabel term="averageStandardCost">Average standard cost per m²</TermLabel>} value={amount(model.average)} detail="SAR/m²"
         caption="Simple average across products with a cost. Each product counts equally." source={badge} />
-      <StatCard label="Lowest cost product" value={amount(model.minimum)} detail="SAR/m²"
+      <StatCard label={<TermLabel term="lowestCostProduct" />} value={amount(model.minimum)} detail="SAR/m²"
         caption={lowest ? <bdi>{lowest.label}</bdi> : 'A calculated cost is needed.'} source={badge} />
-      <StatCard label="Highest cost product" value={amount(model.maximum)} detail="SAR/m²"
+      <StatCard label={<TermLabel term="highestCostProduct" />} value={amount(model.maximum)} detail="SAR/m²"
         caption={highest ? <bdi>{highest.label}</bdi> : 'A calculated cost is needed.'} source={badge} />
-      <StatCard label="Cost spread" value={amount(spread)} detail="SAR/m²"
+      <StatCard label={<TermLabel term="costSpread" />} value={amount(spread)} detail="SAR/m²"
         caption={relative === null ? 'Highest minus lowest. The percent needs a positive lowest cost.' : `${percent(relative)} of the lowest cost.`}
         source={badge} />
     </>
@@ -51,7 +54,7 @@ function SampleDayStat({ day }: { day: SampleDay }) {
   const difference = actual && standard ? actual.minus(standard) : null;
   const direction = difference && costVariancePresentation(difference);
   return (
-    <StatCard label="Sample day result" value={actual === null ? '—' : money(actual)} detail="SAR/m² actual"
+    <StatCard label={<TermLabel term="sampleDayResult" />} value={actual === null ? '—' : money(actual)} detail="SAR/m² actual"
       {...(direction ? { tone: direction.tone } : {})}
       caption={difference && standard && direction ? `Standard ${money(standard)} SAR/m². ${varianceMoney(difference)} ${direction.detail.toLowerCase()}.` : 'Open Daily Report to review the sample day.'}
       source={<SourceBadge source="sample" />} />
@@ -70,19 +73,21 @@ function SampleDayCharts({ day }: { day: SampleDay }) {
   return <div className="executive-grid"><BridgeChart bridge={bridge} /><ContributorsChart contributors={contributors} /></div>;
 }
 
-function AtAGlance({ products, source, onOpenProduct, onViewAll }: Pick<DashboardProps, 'products' | 'source' | 'onOpenProduct' | 'onViewAll'>) {
+function AtAGlance({ products, source, onOpenProduct, onViewAll, hasFilters }: Pick<DashboardProps,
+  'products' | 'source' | 'onOpenProduct' | 'onViewAll'> & { hasFilters: boolean }) {
   const [page, setPage] = useState(1);
   const batch = paginateDashboard(products, page);
+  const empty = hasFilters ? states.dashboardFilterEmpty : states.catalogEmpty;
   return (
     <Card className="at-a-glance">
       <div className="chart-heading"><h2>Products at a glance</h2><SourceBadge source={source} /></div>
-      {products.length === 0 ? <EmptyState heading="No products to show">Open Standard Costs to review available product data.</EmptyState> : (
+      {products.length === 0 ? <EmptyState heading={empty.title}>{empty.description}</EmptyState> : (
         <Table label="Products at a glance" density="compact">
           <thead>
             <tr>
               <th scope="col">Product</th><th scope="col">Category</th>
-              <th scope="col" className="amount-cell">Standard cost (SAR/m²)</th>
-              <th scope="col" className="amount-cell">Suggested price (SAR/m²)</th>
+              <th scope="col" className="amount-cell"><TermLabel term="standardCost">Standard cost (SAR/m²)</TermLabel></th>
+              <th scope="col" className="amount-cell"><TermLabel term="suggestedPrice">Suggested price (SAR/m²)</TermLabel></th>
             </tr>
           </thead>
           <tbody>
@@ -100,9 +105,11 @@ function AtAGlance({ products, source, onOpenProduct, onViewAll }: Pick<Dashboar
       )}
       {batch.pageCount > 1 && (
         <div className="catalog-pagination" aria-label="Product table pages">
-          <Button variant="secondary" onClick={() => setPage(batch.page - 1)} disabled={batch.page === 1}>Previous page</Button>
-          <span role="status">Page {quantity(batch.page)} of {quantity(batch.pageCount)}</span>
-          <Button variant="secondary" onClick={() => setPage(batch.page + 1)} disabled={batch.page === batch.pageCount}>Next page</Button>
+          <Button variant="secondary" onClick={() => setPage(batch.page - 1)} disabled={batch.page === 1}
+            title={batch.page === 1 ? catalogActionCopy.previous : undefined} aria-describedby="dashboard-page-status">Previous page</Button>
+          <span role="status" id="dashboard-page-status">Page {quantity(batch.page)} of {quantity(batch.pageCount)}</span>
+          <Button variant="secondary" onClick={() => setPage(batch.page + 1)} disabled={batch.page === batch.pageCount}
+            title={batch.page === batch.pageCount ? catalogActionCopy.next : undefined} aria-describedby="dashboard-page-status">Next page</Button>
         </div>
       )}
       <Button variant="secondary" onClick={onViewAll}>View all in Standard Costs</Button>
@@ -178,7 +185,7 @@ export function Dashboard({ products, source, linkedOverhead, onOpenProduct, onV
       </dl>
       {insight && <p className="dashboard-insight"><bdi>{insight.name}</bdi> has the highest standard cost at {insight.price} SAR/m². {insight.comparison}</p>}
       {model.costedCount < filtered.length && (
-        <Alert tone="warning" heading="Some product costs are unavailable">Open Standard Costs to see which products need attention.</Alert>
+        <Alert tone="warning" heading={states.dashboardPartialCosts.title}>{states.dashboardPartialCosts.description}</Alert>
       )}
       <div className="executive-grid">
         <RankingChart products={filtered} maximum={model.maximum} source={source} onOpen={onOpenProduct} />
@@ -186,7 +193,7 @@ export function Dashboard({ products, source, linkedOverhead, onOpenProduct, onV
       </div>
       <SampleDayCharts day={day} />
       <AtAGlance key={JSON.stringify([query.trim(), selectedCategory])} products={filtered}
-        source={source} onOpenProduct={onOpenProduct} onViewAll={onViewAll} />
+        source={source} onOpenProduct={onOpenProduct} onViewAll={onViewAll} hasFilters={Boolean(query.trim() || selectedCategory)} />
     </div>
   );
 }

@@ -2,30 +2,40 @@ import { useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type 
 import { marginAtPrice } from '../../src/engine/pricing';
 import type { DailyReport } from '../../src/engine/types';
 import { canEdit } from '../../src/engine/validateReport';
-import { reportProduct, sampleReport } from './data/sample';
-import { ReportFields, ReportIssueList } from './ReportFields';
+import { states } from './content/states';
+import { actionBlockCopy, reportStatusCopy } from './content/status';
+import { reportProduct, sampleMappings, sampleReport } from './data/sample';
+import { ReportFields } from './ReportFields';
 import { ReportResults } from './ReportResults';
 import { ReportStatus } from './ReportStatus';
 import { Icon } from './Icon';
 import { ReversalView } from './ReversalView';
 import { Alert, Button } from './ui';
 import { analyzeReport, tryCalculate, type ReportAnalysis } from './reportAnalysis';
+import { reportFeedback, type ReportFeedback } from './reportFeedback';
 import { parseReportNumber, readReportNumbers, reportNumberRule, type ReportNumberDraft, type ReportNumberPath } from './reportNumbers';
 import { reportValidationState } from './reportValidation';
-import { actionBlockCopy, approveReport, openReportReversal, reportActionBlock, resetReportExample, visibleReportIssues } from './reportWorkflow';
+import { ReportFeedbackList } from './ReportValidationFeedback';
+import { approveReport, openReportReversal, reportActionBlock, resetReportExample, visibleReportIssues } from './reportWorkflow';
 
-function ValidationMessages({ complete, issues, actual }: Pick<ReportAnalysis, 'complete' | 'issues' | 'actual'>) {
+function ValidationMessages({ complete, issues, actual, feedback }: Pick<ReportAnalysis, 'complete' | 'issues' | 'actual'> & {
+  feedback: readonly ReportFeedback[];
+}) {
   const state = reportValidationState(complete, issues);
+  const count = feedback.length;
+  const heading = count === 0 ? 'Report validation' : count === 1 ? '1 thing needs your attention' : `${count} things need your attention`;
 
   return (
     <section aria-live="polite" aria-label="Report validation">
-      <h3>Report validation</h3>
-      {state === 'incomplete' && <Alert tone="warning">Check the highlighted report fields to finish validation.</Alert>}
-      {state === 'unavailable' && <Alert tone="warning">Review the report date and required fields to finish validation.</Alert>}
+      <h3>{heading}</h3>
+      {state === 'incomplete' && <Alert tone="warning" heading={states.reportIncomplete.title}>{states.reportIncomplete.description}</Alert>}
+      {state === 'unavailable' && <Alert tone="warning" heading={states.reportValidationUnavailable.title}>
+        {states.reportValidationUnavailable.description}
+      </Alert>}
       {state === 'valid' && (actual
         ? <Alert tone="success">The report passed validation.</Alert>
-        : <Alert tone="warning">Check the production and material entries to calculate actual cost.</Alert>)}
-      <ReportIssueList issues={issues ?? []} />
+        : <Alert tone="warning" heading={states.reportCostUnavailable.title}>{states.reportCostUnavailable.description}</Alert>)}
+      {count > 0 && <ReportFeedbackList feedback={feedback} />}
     </section>
   );
 }
@@ -58,8 +68,6 @@ function ReportActions({ status, blocked, hasReversal, onApprove, onReversal }: 
       {status === 'draft' && <Button type="submit" disabled={blocked !== null} aria-describedby={reason}>Submit report</Button>}
       {status === 'submitted' && <Button onClick={onApprove} disabled={blocked !== null} aria-describedby={reason}>Approve report</Button>}
       {status === 'approved' && <Button onClick={onReversal}>{hasReversal ? 'View reversal entry' : 'Create reversal entry'}</Button>}
-      {status === 'submitted' && <p role="status">Submitted. The fields are locked while the report waits for approval.</p>}
-      {status === 'approved' && <p role="status">Approved. Create a reversal entry to correct the locked report.</p>}
       {reason && blocked !== null && <p id={reason}>{actionBlockCopy[blocked]}</p>}
     </div>
   );
@@ -74,10 +82,11 @@ function OriginalReport({
   const sale = parseReportNumber(numberDraft.salePrice ?? String(salePrice), reportNumberRule('salePrice'));
   const margin = actual === null || sale.kind !== 'value' ? null : tryCalculate(() => marginAtPrice(actual.perM2.total, sale.value));
   const issues = sale.kind === 'invalid' ? { ...entered.issues, salePrice: sale.issue } : entered.issues;
-  const numbers = { draft: numberDraft, issues, onChange: onNumberChange };
   const editable = canEdit(report);
   const blocked = reportActionBlock(analysis.complete, analysis.issues, actual !== null);
   const displayedIssues = visibleReportIssues(report.status, analysis.issues);
+  const feedback = reportFeedback(report, displayedIssues ?? [], issues, sampleMappings);
+  const numbers = { draft: numberDraft, issues, feedback, onChange: onNumberChange };
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,13 +102,14 @@ function OriginalReport({
           <Button variant="danger" className="screen-only" onClick={onReset}>Reset example</Button>
         </div>
         <ReportStatus status={report.status} />
+        <p className="report-workflow-copy" role="status">{reportStatusCopy[report.status]}</p>
       </div>
       <Alert>Daily report data is invented sample data, not factory data.</Alert>
       <div className="report-layout">
         <form className="panel report-form" onSubmit={submit} noValidate>
           <h2>Report inputs</h2>
-          <ValidationMessages complete={analysis.complete} issues={displayedIssues} actual={actual} />
-          <ReportFields report={report} setReport={setReport} disabled={!editable} issues={displayedIssues ?? []} numbers={numbers} />
+          <ValidationMessages complete={analysis.complete} issues={displayedIssues} actual={actual} feedback={feedback} />
+          <ReportFields report={report} setReport={setReport} disabled={!editable} feedback={feedback} numbers={numbers} />
           <ReportActions status={report.status} blocked={blocked} hasReversal={hasReversal}
             onApprove={() => setReport((current) => approveReport(current, blocked))} onReversal={onReversal} />
         </form>

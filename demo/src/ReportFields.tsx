@@ -1,11 +1,11 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { isIsoDate } from '../../src/engine/guard';
 import type { ActualMaterialLine, DailyReport, ScrapLine } from '../../src/engine/types';
-import type { Issue } from '../../src/engine/validateReport';
-import { FieldFeedback, NumberInput, type NumberInputs } from './NumberInput';
-import { reportFieldId } from './reportNumbers';
-import { reportIssueSection, reportSectionId, reportSectionLabels, type ReportIssueSection } from './reportPresentation';
-import { Alert, FormField, Select } from './ui';
+import { states } from './content/states';
+import { NumberInput, type NumberInputs } from './NumberInput';
+import { feedbackForField, type ReportFeedback } from './reportFeedback';
+import { reportSectionId, reportSectionLabels, type ReportIssueSection } from './reportPresentation';
+import { ConnectedReportField, InlineReportFeedback } from './ReportValidationFeedback';
+import { EmptyState, Select } from './ui';
 
 type SetReport = Dispatch<SetStateAction<DailyReport>>;
 type EditableReportSection = Exclude<ReportIssueSection, 'status'>;
@@ -14,80 +14,62 @@ interface FieldGroupProps {
   report: DailyReport;
   setReport: SetReport;
   disabled: boolean;
-  issues: readonly Issue[];
+  feedback: readonly ReportFeedback[];
   numbers: NumberInputs;
 }
 
-export function ReportIssueList({ issues, section }: { issues: readonly Issue[]; section?: EditableReportSection }) {
-  if (issues.length === 0) return null;
-  const id = section === undefined ? undefined : `${reportSectionId(section)}-issues`;
-
-  return (
-    <ul id={id} className={section === undefined ? 'issue-list' : 'section-issues'}>
-      {issues.map(({ code, severity, path, message }, index) => {
-        const location = section === undefined ? reportIssueSection(path) : undefined;
-        return (
-          <li key={`${code}-${path}-${index}`}>
-            <Alert tone={severity} heading={severity === 'error' ? 'Error' : 'Warning'}>
-              {message}
-              {location && <> <a href={`#${reportSectionId(location)}`}>{reportSectionLabels[location]}</a></>}
-            </Alert>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function ReportFieldset({ section, disabled, issues, children }: Pick<FieldGroupProps, 'disabled' | 'issues'> & {
+function ReportFieldset({ section, disabled, feedback, children }: Pick<FieldGroupProps, 'disabled' | 'feedback'> & {
   section: EditableReportSection;
   children: ReactNode;
 }) {
-  const sectionIssues = issues.filter(({ path }) => reportIssueSection(path) === section);
+  const sectionIssues = feedbackForField(feedback, section);
   const id = reportSectionId(section);
 
   return (
     <fieldset disabled={disabled} aria-describedby={sectionIssues.length === 0 ? undefined : `${id}-issues`}>
       <legend id={id} tabIndex={-1}>{reportSectionLabels[section]}</legend>
       {children}
-      <ReportIssueList section={section} issues={sectionIssues} />
+      {sectionIssues.length > 0 && <InlineReportFeedback id={`${id}-issues`} feedback={sectionIssues} />}
     </fieldset>
   );
 }
 
-function ProductionFields({ report, setReport, disabled, issues, numbers }: FieldGroupProps) {
-  const dateId = reportFieldId('date');
-  const missingDate = !isIsoDate(report.date);
-
+function ProductionFields({ report, setReport, disabled, feedback, numbers }: FieldGroupProps) {
   function updateReport(patch: Partial<DailyReport>) {
     setReport((current) => ({ ...current, ...patch }));
   }
 
   return (
-    <ReportFieldset section="production" disabled={disabled} issues={issues}>
+    <ReportFieldset section="production" disabled={disabled} feedback={feedback}>
       <div className="field-grid">
-        <FormField label={<span id={`${dateId}-label`}>Report date</span>}
-          feedback={missingDate && <FieldFeedback id={`${dateId}-feedback`} issue={{ tone: 'error', message: 'Choose a report date.' }} />}>
-          <input id={dateId} type="date" value={report.date} aria-invalid={missingDate || undefined}
-            aria-labelledby={`${dateId}-label`}
-            aria-describedby={missingDate ? `${dateId}-feedback` : undefined}
+        <ConnectedReportField path="date" label="Report date" helper="Use the production date to match material prices."
+          feedback={feedbackForField(feedback, 'date')}>
+          {(control) => <input {...control} type="date" value={report.date}
             onInput={(event) => updateReport({ date: event.currentTarget.value })}
-            onChange={(event) => updateReport({ date: event.currentTarget.value })} />
-        </FormField>
-        <NumberInput label="Plates produced" path="plates" value={report.plates} numbers={numbers} />
-        <NumberInput label="Area per plate (m²)" path="areaPerPlateM2" value={report.areaPerPlateM2} numbers={numbers} />
-        <NumberInput label="Total plates for the day" path="dayTotalPlates" value={report.dayTotalPlates} numbers={numbers} />
-        <NumberInput label="Declared area (m²), optional" path="declaredAreaM2" value={report.declaredAreaM2} numbers={numbers} />
+            onChange={(event) => updateReport({ date: event.currentTarget.value })} />}
+        </ConnectedReportField>
+        <NumberInput label="Plates produced" path="plates" value={report.plates} numbers={numbers} term="plate"
+          helper="Enter the whole number of plates produced for this product." />
+        <NumberInput label="Area per plate (m²)" path="areaPerPlateM2" value={report.areaPerPlateM2} numbers={numbers}
+          helper="Enter the production area on a single plate." />
+        <NumberInput label="Total plates for the day" path="dayTotalPlates" value={report.dayTotalPlates} numbers={numbers}
+          helper="Include plates for every product in the daily total." />
+        <NumberInput label="Declared area (m²), optional" path="declaredAreaM2" value={report.declaredAreaM2} numbers={numbers}
+          helper="Use this only to compare with an area you recorded separately." />
       </div>
-      <FormField label="Report notes">
-        <textarea id={reportFieldId('notes')} dir="auto" rows={2} value={report.notes}
-          onChange={(event) => updateReport({ notes: event.currentTarget.value })} />
-      </FormField>
+      <ConnectedReportField path="notes" label="Report notes">
+        {(control) => <textarea {...control} dir="auto" rows={2} value={report.notes}
+          onChange={(event) => updateReport({ notes: event.currentTarget.value })} />}
+      </ConnectedReportField>
     </ReportFieldset>
   );
 }
 
-function MaterialFields({ report, setReport, disabled, issues, numbers }: FieldGroupProps) {
+function rowLabel(label: string, index: number, material?: string) {
+  return <>{label}<span className="report-control-context">{material?.trim() ? <> for <bdi>{material}</bdi></> : `, row ${index + 1}`}</span></>;
+}
+
+function MaterialFields({ report, setReport, disabled, feedback, numbers }: FieldGroupProps) {
   function updateMaterial(index: number, patch: Partial<ActualMaterialLine>) {
     setReport((current) => ({
       ...current,
@@ -96,27 +78,31 @@ function MaterialFields({ report, setReport, disabled, issues, numbers }: FieldG
   }
 
   return (
-    <ReportFieldset section="materials" disabled={disabled} issues={issues}>
+    <ReportFieldset section="materials" disabled={disabled} feedback={feedback}>
       {report.materials.map(({ material, kg, comment }, index) => (
         <div className="field-grid" key={index}>
-          <FormField label="Material">
-            <input id={reportFieldId(`materials[${index}].material`)} dir="auto" value={material}
-              onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />
-          </FormField>
-          <NumberInput label="Quantity (kg)" path={`materials[${index}].kg`} value={kg} numbers={numbers} />
-          <FormField label="Comment" className="field-wide">
-            <input id={reportFieldId(`materials[${index}].comment`)} dir="auto" value={comment ?? ''}
-              onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />
-          </FormField>
+          <ConnectedReportField path={`materials[${index}].material`} label={rowLabel('Material name', index)}
+            feedback={feedbackForField(feedback, `materials[${index}].material`)}>
+            {(control) => <input {...control} dir="auto" value={material}
+              onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />}
+          </ConnectedReportField>
+          <NumberInput label={rowLabel('Quantity (kg)', index, material)} path={`materials[${index}].kg`}
+            value={kg} numbers={numbers} helper="Enter the kilograms used. Enter zero if none was used." />
+          <ConnectedReportField path={`materials[${index}].comment`} label={rowLabel('Comment', index, material)} className="field-wide"
+            helper="Explain any material usage difference flagged by validation."
+            feedback={feedbackForField(feedback, `materials[${index}].comment`)}>
+            {(control) => <input {...control} dir="auto" value={comment ?? ''}
+              onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />}
+          </ConnectedReportField>
         </div>
       ))}
       <NumberInput label="Declared material total (kg), optional" path="declaredMaterialKgTotal"
-        value={report.declaredMaterialKgTotal} numbers={numbers} />
+        value={report.declaredMaterialKgTotal} numbers={numbers} helper="Enter this total only if it was recorded separately." />
     </ReportFieldset>
   );
 }
 
-function ScrapFields({ report, setReport, disabled, issues, numbers }: FieldGroupProps) {
+function ScrapFields({ report, setReport, disabled, feedback, numbers }: FieldGroupProps) {
   function updateScrap(index: number, patch: Partial<ScrapLine>) {
     setReport((current) => ({
       ...current,
@@ -125,38 +111,43 @@ function ScrapFields({ report, setReport, disabled, issues, numbers }: FieldGrou
   }
 
   return (
-    <ReportFieldset section="scrap" disabled={disabled} issues={issues}>
+    <ReportFieldset section="scrap" disabled={disabled} feedback={feedback}>
       {report.scrap.map(({ qty, unit, reason }, index) => (
         <div className="field-grid" key={index}>
-          <NumberInput label="Scrap quantity" path={`scrap[${index}].qty`} value={qty} numbers={numbers}
+          <NumberInput label={rowLabel('Scrap quantity', index)} path={`scrap[${index}].qty`} value={qty} numbers={numbers}
+            term="scrap" helper="Enter the amount in the selected scrap unit."
             {...(unit === null ? {} : { suffix: unit === 'plate' ? 'plates' : 'm²' })} />
-          <FormField label="Scrap unit">
-            <Select id={reportFieldId(`scrap[${index}].unit`)} value={unit ?? ''} onChange={(event) => {
+          <ConnectedReportField path={`scrap[${index}].unit`} label={rowLabel('Scrap unit', index)}
+            feedback={feedbackForField(feedback, `scrap[${index}].unit`)}>
+            {(control) => <Select {...control} value={unit ?? ''} onChange={(event) => {
               const value = event.currentTarget.value;
               updateScrap(index, { unit: value === 'plate' || value === 'm2' ? value : null });
             }}>
               <option value="">Choose a unit</option>
               <option value="plate">Plates</option>
               <option value="m2">m²</option>
-            </Select>
-          </FormField>
-          <FormField label="Scrap reason" className="field-wide">
-            <input id={reportFieldId(`scrap[${index}].reason`)} dir="auto" value={reason}
-              onChange={(event) => updateScrap(index, { reason: event.currentTarget.value })} />
-          </FormField>
+            </Select>}
+          </ConnectedReportField>
+          <ConnectedReportField path={`scrap[${index}].reason`} label={rowLabel('Scrap reason', index)} className="field-wide"
+            feedback={feedbackForField(feedback, `scrap[${index}].reason`)}>
+            {(control) => <input {...control} dir="auto" value={reason}
+              onChange={(event) => updateScrap(index, { reason: event.currentTarget.value })} />}
+          </ConnectedReportField>
         </div>
       ))}
-      {report.scrap.length === 0 && <p>No scrap recorded.</p>}
+      {report.scrap.length === 0 && <EmptyState heading={states.reportNoScrap.title}>{states.reportNoScrap.description}</EmptyState>}
     </ReportFieldset>
   );
 }
 
-function DowntimeFields({ report, disabled, issues, numbers }: FieldGroupProps) {
+function DowntimeFields({ report, disabled, feedback, numbers }: FieldGroupProps) {
   return (
-    <ReportFieldset section="downtime" disabled={disabled} issues={issues}>
+    <ReportFieldset section="downtime" disabled={disabled} feedback={feedback}>
       <div className="field-grid">
-        <NumberInput label="Shift length (min)" path="shiftMin" value={report.shiftMin} numbers={numbers} />
-        <NumberInput label="Downtime (min)" path="downtimeMin" value={report.downtimeMin} numbers={numbers} />
+        <NumberInput label="Shift length (min)" path="shiftMin" value={report.shiftMin} numbers={numbers}
+          helper="Enter the full duration of the production shift." />
+        <NumberInput label="Downtime (min)" path="downtimeMin" value={report.downtimeMin} numbers={numbers}
+          term="downtime" helper="Enter the minutes production stopped. Enter zero if there were no stops." />
       </div>
     </ReportFieldset>
   );

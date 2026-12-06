@@ -1,16 +1,10 @@
 import type { DailyReport } from '../../src/engine/types';
 import { canSubmit, reversalEntry, type Issue } from '../../src/engine/validateReport';
+import type { actionBlockCopy } from './content/status';
 
 export function resetReportExample(report: DailyReport, salePrice: number) {
   return { report: structuredClone(report), salePrice };
 }
-
-export const actionBlockCopy = {
-  incomplete: 'Complete the required fields before continuing.',
-  unverified: 'Review the date and report entries before continuing.',
-  errors: 'Fix the validation errors before continuing.',
-  'cost-unavailable': 'Check production and material entries so the actual cost can be calculated.',
-} as const;
 
 type ActionBlock = keyof typeof actionBlockCopy;
 

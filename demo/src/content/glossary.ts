@@ -217,8 +217,8 @@ export const glossary = {
     unit: 'Minutes',
   },
   sar: {
-    label: 'SAR',
-    definition: 'SAR is the currency code for the Saudi riyal.',
+    label: 'Saudi riyal (SAR)',
+    definition: 'The Saudi riyal is the currency used for all costs and prices in this demo.',
     calculation: 'A currency amount per square meter is the amount associated with one square meter of output.',
     unit: 'Saudi riyal',
   },

@@ -4,9 +4,11 @@ import type { MixProduct } from '../../src/import/mixFixture';
 import { AppShell, SourceBadge, type CatalogSource, type Page } from './AppShell';
 import { costCatalog } from './catalog';
 import { NO_LOCAL_CATALOG } from './catalogLoading';
+import { states } from './content/states';
 import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
 import { Guide } from './Guide';
+import { HowToRead } from './HowToRead';
 import { sampleProducts } from './data/sample';
 import { ProductCard } from './ProductCard';
 import { StandardCosts } from './StandardCosts';
@@ -55,13 +57,16 @@ function useCatalog() {
 
 function CatalogNotice({ catalog, retry }: { catalog: Catalog; retry: () => void }) {
   const loading = catalog.source === 'loading';
-  if (catalog.localReadFailed) return (
-    <ErrorState heading="Local product data could not load"
-      action={<Button variant="secondary" loading={loading} onClick={retry}>Retry local product data</Button>}>
-      {loading ? 'Looking for local product data again.' : 'Review the local product file, or continue with the invented examples.'}
-    </ErrorState>
-  );
-  return loading ? <Skeleton label="Loading product data…" /> : null;
+  if (catalog.localReadFailed) {
+    const copy = loading ? states.catalogRetrying : states.catalogLoadFailed;
+    return (
+      <ErrorState heading={copy.title}
+        action={<Button variant="secondary" loading={loading} onClick={retry}>Retry local product data</Button>}>
+        {copy.description}
+      </ErrorState>
+    );
+  }
+  return loading ? <Skeleton label={states.catalogLoading.title} /> : null;
 }
 
 function PrintSource({ source }: { source: CatalogSource }) {
@@ -93,25 +98,32 @@ export function App() {
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
       {tab !== 'daily' && tab !== 'guide' && <CatalogNotice catalog={catalog} retry={retry} />}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
+        <HowToRead page="dashboard" />
         <Dashboard products={products} source={catalog.source} linkedOverhead={linkedOverhead}
           onOpenProduct={openProduct} onViewAll={() => setTab('standard')} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
+        <HowToRead page="standard" />
         <StandardCosts key={catalog.source} products={products} linkedOverhead={linkedOverhead} activeIndex={productIndex}
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">
+        <HowToRead page="product" />
         <PrintHeading title="Product Card" source={catalog.source} />
         <ProductCard products={products} index={products[productIndex] ? productIndex : 0}
           onSelect={selectProduct} onBack={() => setTab('standard')} />
         <PrintSource source={catalog.source} />
       </section>
       <section hidden={tab !== 'daily'} data-screen="daily">
+        <HowToRead page="daily" />
         <PrintHeading title="Daily Report" source="sample" />
         <DailyReportView linkedOverhead={linkedOverhead} />
         <PrintSource source="sample" />
       </section>
-      <section hidden={tab !== 'guide'} data-screen="guide"><Guide onStart={() => setTab('dashboard')} /></section>
+      <section hidden={tab !== 'guide'} data-screen="guide">
+        <HowToRead page="guide" />
+        <Guide onNavigate={setTab} />
+      </section>
     </AppShell>
   );
 }
