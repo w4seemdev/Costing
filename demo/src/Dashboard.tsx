@@ -3,7 +3,7 @@ import type { CostedProduct } from './catalog';
 import { CostComposition } from './CostComposition';
 import { Icon } from './Icon';
 import { money, quantity } from './format';
-import { Alert, Button, Card, Stat } from './ui';
+import { Alert, Button, Card, StatCard } from './ui';
 
 function Ranking({ title, entries, onOpen }: {
   title: string; entries: readonly RankedProduct[]; onOpen: (index: number) => void;
@@ -16,7 +16,7 @@ function Ranking({ title, entries, onOpen }: {
       <ol>
         {entries.map(({ product, catalogIndex, cost, widthPct }) => (
           <li key={catalogIndex}>
-            <Button variant="quiet" className="ranking-row" onClick={() => onOpen(catalogIndex)}>
+            <Button variant="ghost" className="ranking-row" onClick={() => onOpen(catalogIndex)}>
               <span className="ranking-product"><bdi>{product.label}</bdi> <bdi>{product.code}</bdi></span>
               <span className="ranking-amount"><bdi>{money(cost.totalCost)}</bdi><Icon name="forward" /></span>
               <span className="ranking-track" aria-hidden="true"><span style={{ width: `${widthPct}%` }} /></span>
@@ -35,10 +35,10 @@ export function Dashboard({ products, onOpenProduct }: {
   return (
     <div className="screen-stack">
       <dl className="metrics dashboard-metrics" aria-label="Catalog cost summary">
-        <Stat label="Product count" value={quantity(products.length)} detail="products" />
-        <Stat label="Average standard cost" value={model.average === null ? '—' : money(model.average)} detail="SAR/m²" />
-        <Stat label="Lowest standard cost" value={model.minimum === null ? '—' : money(model.minimum)} detail="SAR/m²" />
-        <Stat label="Highest standard cost" value={model.maximum === null ? '—' : money(model.maximum)} detail="SAR/m²" />
+        <StatCard label="Product count" value={quantity(products.length)} detail="products" />
+        <StatCard label="Average standard cost" value={model.average === null ? '—' : money(model.average)} detail="SAR/m²" />
+        <StatCard label="Lowest standard cost" value={model.minimum === null ? '—' : money(model.minimum)} detail="SAR/m²" />
+        <StatCard label="Highest standard cost" value={model.maximum === null ? '—' : money(model.maximum)} detail="SAR/m²" />
       </dl>
       {model.costedCount < products.length && (
         <Alert tone="warning">Some products could not be costed. See Standard Costs for the affected rows.</Alert>

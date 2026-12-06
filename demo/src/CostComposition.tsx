@@ -1,8 +1,11 @@
 import type { CostSegment } from './dashboardModel';
 import { money } from './format';
+import { EmptyState } from './ui';
 
 export function CostComposition({ segments }: { segments: readonly CostSegment[] }) {
-  if (segments.length === 0) return <p className="empty-state">Cost composition is unavailable.</p>;
+  if (segments.length === 0) {
+    return <EmptyState heading="Cost composition unavailable">Review Standard Costs to see which products have a calculated cost.</EmptyState>;
+  }
 
   return (
     <div className="composition">

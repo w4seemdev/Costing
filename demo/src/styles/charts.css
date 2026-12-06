@@ -49,7 +49,6 @@
 .segment-consumables { background: var(--segment-consumables); }
 .segment-depreciation { background: var(--segment-depreciation); }
 .segment-overhead { background: var(--segment-overhead); }
-.empty-state { color: var(--muted); padding-block: var(--space-3); }
 
 @media (max-width: 64rem) {
   .dashboard-grid { grid-template-columns: minmax(0, 1fr); }

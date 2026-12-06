@@ -4,11 +4,12 @@ import { costBreakdown } from './costLabels';
 import { searchAndSortProducts, type CatalogColumn, type CatalogSort } from './catalogTable';
 import { money, quantity } from './format';
 import { Icon } from './Icon';
-import { Button, Card, DataTable, Field } from './ui';
+import { Button, Card, EmptyState, SearchInput, Table } from './ui';
 
 interface StandardCostsProps {
   products: readonly CostedProduct[];
   linkedOverhead: boolean;
+  activeIndex: number;
   onLinkChange: (enabled: boolean) => void;
   onOpenProduct: (index: number) => void;
 }
@@ -20,7 +21,7 @@ function SortHeader({ column, label, sort, onSort }: {
   return (
     <th scope="col" className={column === 'product' ? 'standard-product' : 'amount-cell'}
       aria-sort={direction === null ? undefined : direction === 'asc' ? 'ascending' : 'descending'}>
-      <Button variant="quiet" className="sort-control" onClick={() => onSort(column)}>
+      <Button variant="ghost" className="sort-control" onClick={() => onSort(column)}>
         <span>{label}{column !== 'product' && <small>SAR/m²</small>}</span>
         <Icon name={direction === 'asc' ? 'sortUp' : direction === 'desc' ? 'sortDown' : 'sort'} />
       </Button>
@@ -28,12 +29,12 @@ function SortHeader({ column, label, sort, onSort }: {
   );
 }
 
-function CostTable({ products, sort, onSort, onOpenProduct }: {
+function CostTable({ products, sort, onSort, onOpenProduct, activeIndex }: {
   products: readonly CostedProduct[]; sort: CatalogSort; onSort: (column: CatalogColumn) => void;
-  onOpenProduct: (index: number) => void;
+  onOpenProduct: (index: number) => void; activeIndex: number;
 }) {
   return (
-    <DataTable label="Standard costs by product" scrollClassName="standard-scroll" className="standard-table">
+    <Table label="Standard costs by product" scrollClassName="standard-scroll" className="standard-table" density="compact">
       <thead>
         <tr>
           <SortHeader column="product" label="Product" sort={sort} onSort={onSort} />
@@ -42,9 +43,9 @@ function CostTable({ products, sort, onSort, onOpenProduct }: {
       </thead>
       <tbody>
         {products.map(({ product, cost, catalogIndex }) => (
-          <tr key={catalogIndex} onClick={() => onOpenProduct(catalogIndex)}>
+          <tr key={catalogIndex} className={catalogIndex === activeIndex ? 'is-selected' : undefined} onClick={() => onOpenProduct(catalogIndex)}>
             <th scope="row" className="standard-product">
-              <Button variant="quiet" className="standard-product-link" onClick={(event) => {
+              <Button variant="ghost" className="standard-product-link" aria-current={catalogIndex === activeIndex || undefined} onClick={(event) => {
                 event.stopPropagation();
                 onOpenProduct(catalogIndex);
               }}>
@@ -58,11 +59,11 @@ function CostTable({ products, sort, onSort, onOpenProduct }: {
           </tr>
         ))}
       </tbody>
-    </DataTable>
+    </Table>
   );
 }
 
-export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenProduct }: StandardCostsProps) {
+export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenProduct, activeIndex }: StandardCostsProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<CatalogSort>({ column: 'product', direction: 'asc' });
   const results = useMemo(() => searchAndSortProducts(products, query, sort), [products, query, sort]);
@@ -74,12 +75,9 @@ export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenPr
   return (
     <Card className="standard-card">
       <div className="toolbar standard-toolbar">
-        <Field label="Search products" className="standard-search">
-          <span className="search-input">
-            <Icon name="search" />
-            <input type="search" placeholder="Name or code" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
-          </span>
-        </Field>
+        <div className="standard-search">
+          <SearchInput label="Search products" placeholder="Name or code" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+        </div>
         <label className="toggle-control">
           <input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.currentTarget.checked)} />
           Link overhead to production
@@ -87,11 +85,15 @@ export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenPr
       </div>
       <div className="toolbar">
         <p role="status">Showing {quantity(results.length)} of {quantity(products.length)} products</p>
-        {query !== '' && <Button variant="quiet" onClick={() => setQuery('')}>Clear search</Button>}
+        {query !== '' && results.length > 0 && <Button variant="ghost" onClick={() => setQuery('')}>Clear search</Button>}
       </div>
       {results.length === 0 ? (
-        <p className="empty-state">{products.length === 0 ? 'No products are available.' : 'No products match'}</p>
-      ) : <CostTable products={results} sort={sort} onSort={changeSort} onOpenProduct={onOpenProduct} />}
+        products.length === 0
+          ? <EmptyState heading="No products are available">Load product data to compare standard costs.</EmptyState>
+          : <EmptyState heading="No products match" action={<Button variant="ghost" onClick={() => setQuery('')}>Clear search</Button>}>
+              Search by product name or code, or clear the search to see all products.
+            </EmptyState>
+      ) : <CostTable products={results} sort={sort} onSort={changeSort} onOpenProduct={onOpenProduct} activeIndex={activeIndex} />}
     </Card>
   );
 }

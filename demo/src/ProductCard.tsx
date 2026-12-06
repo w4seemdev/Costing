@@ -5,7 +5,7 @@ import { costBreakdown } from './costLabels';
 import { costComposition } from './dashboardModel';
 import { money, quantity } from './format';
 import { Icon } from './Icon';
-import { Alert, Button, Card, DataTable, Field, Stat } from './ui';
+import { Button, Card, EmptyState, ErrorState, FormField, Select, StatCard, Table } from './ui';
 
 interface ProductCardProps {
   products: readonly CostedProduct[];
@@ -20,15 +20,15 @@ function ProductToolbar({ products, index, onSelect, onBack }: ProductCardProps)
       <Button variant="secondary" onClick={onBack}><Icon name="back" /> Back to Standard Costs</Button>
       <div className="product-tools">
         {products.length > 0 && (
-          <Field label="Product">
-            <select value={index} onChange={(event) => onSelect(Number(event.currentTarget.value))}>
+          <FormField label="Product">
+            <Select value={index} onChange={(event) => onSelect(Number(event.currentTarget.value))}>
               {products.map(({ product, catalogIndex }) => (
                 <option key={catalogIndex} value={catalogIndex}>
                   {`\u2068${product.label}\u2069 · \u2068${product.code}\u2069`}
                 </option>
               ))}
-            </select>
-          </Field>
+            </Select>
+          </FormField>
         )}
         <Button variant="secondary" onClick={() => window.print()} disabled={products.length === 0}
           aria-describedby={products.length === 0 ? 'product-print-reason' : undefined}><Icon name="print" /> Print</Button>
@@ -43,11 +43,11 @@ function ProductOverview({ product, cost }: CostedProduct) {
     <Card className="product-overview">
       <h2><bdi>{product.label}</bdi> <span className="product-code"><bdi>{product.code}</bdi></span></h2>
       {product.description && <p><bdi>{product.description}</bdi></p>}
-      {cost === null ? <Alert tone="error">Standard cost unavailable for this product.</Alert> : (
+      {cost === null ? <ErrorState heading="Standard cost unavailable">Review the recipe or select another product to compare costs.</ErrorState> : (
         <dl className="metrics">
-          <Stat label="Standard cost" value={money(cost.totalCost)} detail="SAR/m²" />
-          <Stat label="Suggested price" value={money(cost.price)} detail="SAR/m²" />
-          <Stat label="Standard margin" value={money(cost.margin)} detail="SAR/m²" />
+          <StatCard label="Standard cost" value={money(cost.totalCost)} detail="SAR/m²" />
+          <StatCard label="Suggested price" value={money(cost.price)} detail="SAR/m²" />
+          <StatCard label="Standard margin" value={money(cost.margin)} detail="SAR/m²" />
         </dl>
       )}
     </Card>
@@ -66,14 +66,14 @@ function Breakdown({ cost }: Pick<CostedProduct, 'cost'>) {
       <Card>
         <h2>Cost breakdown</h2>
         <p>The raw materials figure shows cost before waste. Total cost uses materials with waste.</p>
-        <DataTable label="Product cost breakdown">
+        <Table label="Product cost breakdown">
           <thead><tr><th scope="col">Component</th><th scope="col" className="amount-cell">SAR/m²</th></tr></thead>
           <tbody>
             {costBreakdown.map(([key, label]) => (
               <tr key={key}><th scope="row">{label}</th><td className="amount-cell"><bdi>{money(cost[key])}</bdi></td></tr>
             ))}
           </tbody>
-        </DataTable>
+        </Table>
         <p>Figures are rounded for display.</p>
       </Card>
     </div>
@@ -87,7 +87,7 @@ function Recipe({ recipe, faceYield, backYield }: MixProduct) {
       {recipe.length === 0 ? <p className="empty-state">No recipe materials were supplied.</p> : (
         <>
           <p>Face yield <bdi>{faceYield === null ? '—' : quantity(faceYield)}</bdi> m² per mix · Back yield <bdi>{backYield === null ? '—' : quantity(backYield)}</bdi> m² per mix</p>
-          <DataTable label="Material recipe for the selected product">
+          <Table label="Material recipe for the selected product">
             <thead>
               <tr>
                 <th scope="col">Material</th>
@@ -106,7 +106,7 @@ function Recipe({ recipe, faceYield, backYield }: MixProduct) {
                 </tr>
               ))}
             </tbody>
-          </DataTable>
+          </Table>
         </>
       )}
     </Card>
@@ -124,7 +124,7 @@ export function ProductCard(props: ProductCardProps) {
           <Breakdown cost={selected.cost} />
           <Recipe {...selected.product} />
         </>
-      ) : <Card><p className="empty-state">No products are available.</p></Card>}
+      ) : <Card><EmptyState heading="No products are available">Load product data to view a cost card.</EmptyState></Card>}
     </div>
   );
 }

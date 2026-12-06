@@ -138,7 +138,7 @@ function OriginalReport({
       <div className="report-heading">
         <div className="report-heading-actions">
           <h2 id="original-report" ref={headingRef} tabIndex={-1}><bdi>{reportProduct.label}</bdi> · <bdi>{reportProduct.code}</bdi></h2>
-          <Button variant="secondary" onClick={onReset}>Reset example</Button>
+          <Button variant="danger" onClick={onReset}>Reset example</Button>
         </div>
         <ReportStatus status={report.status} />
       </div>

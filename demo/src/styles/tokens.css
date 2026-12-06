@@ -33,6 +33,8 @@
   --favorable-bg: #eaf6ef;
   --favorable-line: #9bc8b1;
   --unfavorable: #972f3b;
+  --unfavorable-hover: #802330;
+  --unfavorable-active: #6b1824;
   --unfavorable-bg: #fff0f0;
   --unfavorable-line: #e8b1bc;
   --warning: #785009;

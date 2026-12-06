@@ -9,7 +9,7 @@ import { DailyReportView } from './DailyReportView';
 import { sampleProducts } from './data/sample';
 import { ProductCard } from './ProductCard';
 import { StandardCosts } from './StandardCosts';
-import { Card } from './ui';
+import { Skeleton } from './ui';
 
 interface Catalog {
   products: readonly MixProduct[];
@@ -57,12 +57,12 @@ export function App() {
 
   return (
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
-      {catalog.source === 'loading' && tab !== 'daily' && <Card aria-busy="true"><p>Loading product data…</p></Card>}
+      {catalog.source === 'loading' && tab !== 'daily' && <Skeleton label="Loading product data…" />}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
         <Dashboard products={products} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
-        <StandardCosts products={products} linkedOverhead={linkedOverhead}
+        <StandardCosts products={products} linkedOverhead={linkedOverhead} activeIndex={productIndex}
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">

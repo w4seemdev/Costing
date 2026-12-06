@@ -1,7 +1,7 @@
 import type { DailyReport } from '../../src/engine/types';
 import { quantity } from './format';
 import { Icon } from './Icon';
-import { Badge, Button, Card, DataTable } from './ui';
+import { Badge, Button, Card, Table } from './ui';
 
 function ReversalQuantities({ report }: { report: DailyReport }) {
   const quantities = [
@@ -24,24 +24,24 @@ function ReversalLines({ report }: { report: DailyReport }) {
   return (
     <>
       <h3>Reversed materials</h3>
-      <DataTable label="Reversed materials">
+      <Table label="Reversed materials">
         <thead><tr><th scope="col">Material</th><th scope="col" className="amount-cell">Quantity (kg)</th><th scope="col">Comment</th></tr></thead>
         <tbody>
           {report.materials.map(({ material, kg, comment }, index) => (
             <tr key={index}><th scope="row"><bdi>{material}</bdi></th><td className="amount-cell"><bdi>{quantity(kg)}</bdi></td><td dir="auto">{comment || '—'}</td></tr>
           ))}
         </tbody>
-      </DataTable>
+      </Table>
       <h3>Reversed scrap</h3>
       {report.scrap.length === 0 ? <p>No scrap was recorded.</p> : (
-        <DataTable label="Reversed scrap">
+        <Table label="Reversed scrap">
           <thead><tr><th scope="col" className="amount-cell">Quantity</th><th scope="col">Unit</th><th scope="col">Reason</th></tr></thead>
           <tbody>
             {report.scrap.map(({ qty, unit, reason }, index) => (
               <tr key={index}><td className="amount-cell"><bdi>{quantity(qty)}</bdi></td><td>{unit === 'm2' ? 'm²' : unit ?? '—'}</td><td dir="auto">{reason || '—'}</td></tr>
             ))}
           </tbody>
-        </DataTable>
+        </Table>
       )}
     </>
   );
@@ -54,7 +54,7 @@ export function ReversalView({ report, onBack, onReset }: { report: DailyReport;
         <h2>Reversal entry <bdi>{report.id}</bdi></h2>
         <div className="report-heading-actions">
           <Badge tone="info">Read-only draft</Badge>
-          <Button variant="secondary" onClick={onReset}>Reset example</Button>
+          <Button variant="danger" onClick={onReset}>Reset example</Button>
         </div>
       </div>
       <p><bdi>{report.date}</bdi></p>
