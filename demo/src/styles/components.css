@@ -151,7 +151,7 @@ thead th {
 
 td, th.number { white-space: nowrap; }
 :is(td, th):is(.number, .amount-cell) { text-align: end; }
-tbody th { overflow-wrap: anywhere; }
+tbody th { overflow-wrap: break-word; }
 tbody tr:nth-child(even) { background: var(--subtle); }
 tbody tr:hover, tbody tr:focus-within { background: var(--surface-hover); }
 tbody tr.is-selected { background: var(--surface-active); }

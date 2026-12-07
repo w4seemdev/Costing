@@ -64,6 +64,7 @@
   .report-results table { table-layout: fixed; font-size: var(--text-label); line-height: var(--leading-tight); }
   .report-results :is(th, td) { padding: var(--space-2) var(--space-1); white-space: normal; overflow-wrap: anywhere; }
   .report-results thead th:first-child { inline-size: 15%; }
+  .report-results .variance-direction { font-size: 0.625rem; }
   .reversal-record td[dir] { min-inline-size: 0; }
 
   .daily-report :is(input:not([type="checkbox"]), textarea, select) {
