@@ -11,23 +11,26 @@ function open(onNavigate: (page: Page) => void, page: Page) {
   window.scrollTo({ top: 0 });
 }
 
-/* The five screens are the demo script: the same order as the Guide walkthrough. */
+/* The five screens are the demo script: the same order as the Guide walkthrough.
+   The card sits on the Dashboard, so the Dashboard step is shown as the current one, not a button. */
 export function StartHere({ onNavigate }: StepProps) {
   return (
     <section className="panel start-here screen-only" aria-labelledby="start-here-title">
       <div>
         <h2 id="start-here-title">Start here</h2>
-        <p>Go through the five screens in order. Each screen ends with a Next button.</p>
+        <p>Go through the five screens in order. The buttons at the end of each screen take you to the next one.</p>
       </div>
       <ol className="start-steps">
-        {walkthrough.map((step, index) => (
-          <li key={step.page}>
-            <button type="button" className="start-step" onClick={() => open(onNavigate, step.page)}>
-              <span className="start-step-number" aria-hidden="true">{index + 1}</span>
-              {step.title}
-            </button>
-          </li>
-        ))}
+        {walkthrough.map((step, index) => {
+          const number = <span className="start-step-number" aria-hidden="true">{index + 1}</span>;
+          return (
+            <li key={step.page}>
+              {step.page === 'dashboard'
+                ? <span className="start-step" aria-current="step">{number}{step.title}<span className="start-step-here">(you are here)</span></span>
+                : <button type="button" className="start-step" onClick={() => open(onNavigate, step.page)}>{number}{step.title}</button>}
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

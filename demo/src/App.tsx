@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
 import { AppShell, SourceBadge, type CatalogSource, type Page } from './AppShell';
@@ -78,6 +78,25 @@ function PrintHeading({ title, source }: { title: string; source: CatalogSource 
   return <header className="print-heading"><h1>{title}</h1><SourceBadge source={source} /></header>;
 }
 
+interface ScreenProps {
+  page: Page;
+  hidden: boolean;
+  onNavigate: (page: Page) => void;
+  children: ReactNode;
+}
+
+/* One demo step: Start here (Dashboard only), the reading notes, the screen itself, then Back/Next. */
+function Screen({ page, hidden, onNavigate, children }: ScreenProps) {
+  return (
+    <section hidden={hidden} data-screen={page}>
+      {page === 'dashboard' && <StartHere onNavigate={onNavigate} />}
+      <HowToRead page={page} />
+      {children}
+      <StepNav page={page} onNavigate={onNavigate} />
+    </section>
+  );
+}
+
 export function App() {
   const [tab, setTab] = useState<Page>('dashboard');
   const [linkedOverhead, setLinkedOverhead] = useState(false);
@@ -95,42 +114,32 @@ export function App() {
     setTab('product');
   }
 
+  const loading = catalog.source === 'loading';
   return (
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
       {tab !== 'daily' && tab !== 'guide' && <CatalogNotice catalog={catalog} retry={retry} />}
-      <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
-        <StartHere onNavigate={setTab} />
-        <HowToRead page="dashboard" />
+      <Screen page="dashboard" hidden={tab !== 'dashboard' || loading} onNavigate={setTab}>
         <Dashboard key={catalog.source} products={products} source={catalog.source} linkedOverhead={linkedOverhead}
           onOpenProduct={openProduct} onViewAll={() => setTab('standard')} />
-        <StepNav page="dashboard" onNavigate={setTab} />
-      </section>
-      <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
-        <HowToRead page="standard" />
+      </Screen>
+      <Screen page="standard" hidden={tab !== 'standard' || loading} onNavigate={setTab}>
         <StandardCosts key={catalog.source} products={products} linkedOverhead={linkedOverhead} activeIndex={productIndex}
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
-        <StepNav page="standard" onNavigate={setTab} />
-      </section>
-      <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">
-        <HowToRead page="product" />
+      </Screen>
+      <Screen page="product" hidden={tab !== 'product' || loading} onNavigate={setTab}>
         <PrintHeading title="Product Card" source={catalog.source} />
         <ProductCard products={products} index={products[productIndex] ? productIndex : 0}
           onSelect={selectProduct} onBack={() => setTab('standard')} />
         <PrintSource source={catalog.source} />
-        <StepNav page="product" onNavigate={setTab} />
-      </section>
-      <section hidden={tab !== 'daily'} data-screen="daily">
-        <HowToRead page="daily" />
+      </Screen>
+      <Screen page="daily" hidden={tab !== 'daily'} onNavigate={setTab}>
         <PrintHeading title="Daily Report" source="sample" />
         <DailyReportView linkedOverhead={linkedOverhead} />
         <PrintSource source="sample" />
-        <StepNav page="daily" onNavigate={setTab} />
-      </section>
-      <section hidden={tab !== 'guide'} data-screen="guide">
-        <HowToRead page="guide" />
+      </Screen>
+      <Screen page="guide" hidden={tab !== 'guide'} onNavigate={setTab}>
         <Guide onNavigate={setTab} />
-        <StepNav page="guide" onNavigate={setTab} />
-      </section>
+      </Screen>
     </AppShell>
   );
 }
