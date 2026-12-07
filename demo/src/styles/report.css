@@ -91,11 +91,6 @@ fieldset > .report-feedback-details { margin-block-start: var(--space-2); }
   border-block-start: 1px solid var(--line);
 }
 
-@media (min-width: 72rem) {
-  .report-results { align-self: stretch; }
-  .report-summary { position: sticky; z-index: var(--z-sticky); inset-block-start: var(--space-4); }
-}
-
 @media (max-width: 68rem) {
   .report-layout { grid-template-columns: minmax(0, 1fr); }
 }
