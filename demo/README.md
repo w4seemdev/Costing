@@ -1,21 +1,33 @@
 # Production Costing demo
 
-The English, left-to-right workspace runs on Vite, React, and TypeScript. It covers the Dashboard, Standard Costs, Product Card, and Daily Report.
+The English workspace compares the expected cost of a concrete product with the reported cost of a production run. It uses the repository’s TypeScript costing engine and displays money in Saudi riyals (SAR).
 
 ## Run locally
 
-Run this command from the repository root.
+Run the following command from the repository root with the project dependencies already available.
 
 ```powershell
 npm run demo
 ```
 
-Open the local URL printed by Vite. Use `npm run typecheck:demo` to check the demo types and `npm run demo:build` to build into `demo/dist/`.
+Open the localhost URL printed by Vite. Run `npm run typecheck:demo` to check the demo types and `npm run demo:build` to create a production build in `demo/dist/`.
 
-## Product and report data
+## Screen tour
 
-The development server uses `fixtures/mix.json` when the file exists and the catalog parses. The top bar displays **Local product data**. If the file is absent, unreadable, or invalid, it displays **Sample data (invented)** and uses the invented product catalog. The production bundle contains the sample catalog only.
+| Screen | What to look for |
+| --- | --- |
+| **Dashboard** | Count products with calculated costs, compare their simple average and range, and search or filter by category. Open a product from the ranking or product table. Use **View as table** on any chart. The sample day bridge explains the gap between standard and actual cost. |
+| **Standard Costs** | Search by product name or code and sort the cost columns. **Link overhead to production** spreads shift overhead and depreciation over the expected output. Open a product row for its details. |
+| **Product Card** | Review the standard cost, suggested price, margin, and cost components. The recipe gives quantities for each layer, its yield, and material price per kilogram. **Print** opens the A4 layout. |
+| **Daily Report** | Edit an invented shift and compare its costs with standard. Use the validation links to find the fields to review. Try **Submit report**, **Approve report**, and **Create reversal entry**. **Reset example** restores the starting report. |
+| **Guide** | Follow the five-step walkthrough or search the glossary for definitions, calculations in words, and units. |
 
-Daily Report always uses invented production inputs, material mappings, and dated prices. Submitting, approving, and creating a reversal are in-memory actions. Refreshing the page restores the example. The Product Card includes a print layout.
+Each screen has a **How to read this page** panel. The information buttons explain individual measures. Cost displays are rounded for reading. A positive variance means actual is above standard (unfavorable).
 
-Use the [Arabic presenter walkthrough](DEMO-SCRIPT-AR.md) for the five-minute demonstration.
+## Data source and limits
+
+- In development, the optional local catalog comes from `fixtures/mix.json`. The top bar shows **Local product data** when that catalog loads. When it is absent, the app uses its built-in examples and shows **Sample data (invented)**. Unreadable or invalid catalogs also fall back to the examples and show **Retry local product data**. The production bundle includes the invented catalog only.
+- **Daily Report** and the Dashboard’s sample day always use invented production entries, mapped materials, and dated prices. Their source labels stay with the figures even when a local product catalog is displayed.
+- Submission, approval, and reversal are demonstration actions in browser memory. Reloading restores the example. This demo has no login, database, or Oracle connection.
+
+The [five-minute Arabic walkthrough](DEMO-SCRIPT-AR.md) gives the presenter the screen labels, figures to point out, and sample questions.
