@@ -28,6 +28,16 @@ describe('searchAndSortProducts', () => {
     expect(result.map(({ catalogIndex }) => catalogIndex)).toEqual(expected);
   });
 
+  it.each([['  رصف  ', [2]], ['  [A+  ', [1]], ['.*', []]] as const)(
+    'matches non-English names and regex punctuation literally for query %j', (query, expected) => {
+      const products = [entry(1, 'Sample paver', '[A+1]'), entry(2, 'بلاط رصف', 'A-2')];
+
+      const result = searchAndSortProducts(products, query, byProduct);
+
+      expect(result.map(({ catalogIndex }) => catalogIndex)).toEqual(expected);
+    },
+  );
+
   it('sorts product labels first and codes second without changing source names or order', () => {
     const products = [entry(3, 'Paver', 'A-12'), entry(1, 'paver', 'A-3'), entry(0, 'Block', 'B-1', null)];
 

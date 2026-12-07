@@ -12,6 +12,7 @@ export interface CostSegment {
   id: 'material' | 'labor' | 'consumables' | 'depreciation' | 'overhead';
   label: string;
   amount: Decimal;
+  share: Decimal;
   widthPct: number;
 }
 
@@ -48,7 +49,11 @@ export function costComposition(costs: readonly StandardCostResult[]): CostSegme
     amount: sum(costs.map((cost) => cost[field])).div(costs.length),
   }));
   const total = sum(segments.map(({ amount }) => amount));
-  return segments.map((segment) => ({ ...segment, widthPct: percentage(segment.amount, total) }));
+  return segments.map((segment) => ({
+    ...segment,
+    share: total.gt(0) ? segment.amount.div(total) : ZERO,
+    widthPct: percentage(segment.amount, total),
+  }));
 }
 
 export function dashboardModel(products: readonly CostedProduct[]): DashboardModel {

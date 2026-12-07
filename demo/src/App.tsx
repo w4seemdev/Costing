@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
-import { AppShell, type CatalogSource, type Page } from './AppShell';
+import { AppShell, SourceBadge, type CatalogSource, type Page } from './AppShell';
 import { costCatalog } from './catalog';
+import { NO_LOCAL_CATALOG } from './catalogLoading';
+import { states } from './content/states';
 import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
+import { Guide } from './Guide';
+import { HowToRead } from './HowToRead';
 import { sampleProducts } from './data/sample';
 import { ProductCard } from './ProductCard';
 import { StandardCosts } from './StandardCosts';
-import { Card } from './ui';
+import { Button, ErrorState, Skeleton } from './ui';
 
 interface Catalog {
   products: readonly MixProduct[];
   source: CatalogSource;
+  localReadFailed?: boolean;
 }
 
 const sampleCatalog: Catalog = { products: sampleProducts, source: 'sample' };
@@ -20,6 +25,7 @@ const development = import.meta.env?.DEV;
 
 function useCatalog() {
   const [catalog, setCatalog] = useState<Catalog>(development ? { products: [], source: 'loading' } : sampleCatalog);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!development) return;
     const request = new AbortController();
@@ -27,48 +33,97 @@ function useCatalog() {
       let next = sampleCatalog;
       try {
         const response = await fetch('/api/mix', { signal: request.signal });
-        if (response.ok) {
+        if (response.ok && response.status !== NO_LOCAL_CATALOG) {
           const fixture = parseMixFixture(await response.json());
           next = { products: fixture.products, source: 'local' };
+        } else if (!response.ok) {
+          next = { ...sampleCatalog, localReadFailed: true };
         }
       } catch {
-        // Keep the sample catalog when the local fixture cannot be loaded.
+        next = { ...sampleCatalog, localReadFailed: true };
       }
       if (!request.signal.aborted) setCatalog(next);
     }
     void loadFixture();
     return () => request.abort();
-  }, []);
-  return catalog;
+  }, [attempt]);
+
+  function retry() {
+    setCatalog({ products: [], source: 'loading', localReadFailed: true });
+    setAttempt((current) => current + 1);
+  }
+  return { catalog, retry };
+}
+
+function CatalogNotice({ catalog, retry }: { catalog: Catalog; retry: () => void }) {
+  const loading = catalog.source === 'loading';
+  if (catalog.localReadFailed) {
+    const copy = loading ? states.catalogRetrying : states.catalogLoadFailed;
+    return (
+      <ErrorState heading={copy.title}
+        action={<Button variant="secondary" loading={loading} onClick={retry}>Retry local product data</Button>}>
+        {copy.description}
+      </ErrorState>
+    );
+  }
+  return loading ? <Skeleton label={states.catalogLoading.title} /> : null;
+}
+
+function PrintSource({ source }: { source: CatalogSource }) {
+  return <footer className="print-source">{source === 'local' ? 'Local product data' : 'Generated from invented sample data'}</footer>;
+}
+
+function PrintHeading({ title, source }: { title: string; source: CatalogSource }) {
+  return <header className="print-heading"><h1>{title}</h1><SourceBadge source={source} /></header>;
 }
 
 export function App() {
   const [tab, setTab] = useState<Page>('dashboard');
   const [linkedOverhead, setLinkedOverhead] = useState(false);
-  const [productIndex, setProductIndex] = useState(0);
-  const catalog = useCatalog();
+  const [selection, setSelection] = useState<{ index: number; catalog: readonly MixProduct[] } | null>(null);
+  const { catalog, retry } = useCatalog();
   const products = useMemo(() => costCatalog(catalog.products, linkedOverhead), [catalog.products, linkedOverhead]);
+  const productIndex = selection?.catalog === catalog.products ? selection.index : 0;
+
+  function selectProduct(index: number) {
+    setSelection({ index, catalog: catalog.products });
+  }
 
   function openProduct(index: number) {
-    setProductIndex(index);
+    selectProduct(index);
     setTab('product');
   }
 
   return (
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
-      {catalog.source === 'loading' && tab !== 'daily' && <Card aria-busy="true"><p>Loading product data…</p></Card>}
+      {tab !== 'daily' && tab !== 'guide' && <CatalogNotice catalog={catalog} retry={retry} />}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
-        <Dashboard products={products} onOpenProduct={openProduct} />
+        <HowToRead page="dashboard" />
+        <Dashboard key={catalog.source} products={products} source={catalog.source} linkedOverhead={linkedOverhead}
+          onOpenProduct={openProduct} onViewAll={() => setTab('standard')} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
-        <StandardCosts products={products} linkedOverhead={linkedOverhead}
+        <HowToRead page="standard" />
+        <StandardCosts key={catalog.source} products={products} linkedOverhead={linkedOverhead} activeIndex={productIndex}
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
       </section>
       <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">
+        <HowToRead page="product" />
+        <PrintHeading title="Product Card" source={catalog.source} />
         <ProductCard products={products} index={products[productIndex] ? productIndex : 0}
-          onSelect={setProductIndex} onBack={() => setTab('standard')} />
+          onSelect={selectProduct} onBack={() => setTab('standard')} />
+        <PrintSource source={catalog.source} />
       </section>
-      <section hidden={tab !== 'daily'} data-screen="daily"><DailyReportView linkedOverhead={linkedOverhead} /></section>
+      <section hidden={tab !== 'daily'} data-screen="daily">
+        <HowToRead page="daily" />
+        <PrintHeading title="Daily Report" source="sample" />
+        <DailyReportView linkedOverhead={linkedOverhead} />
+        <PrintSource source="sample" />
+      </section>
+      <section hidden={tab !== 'guide'} data-screen="guide">
+        <HowToRead page="guide" />
+        <Guide onNavigate={setTab} />
+      </section>
     </AppShell>
   );
 }
