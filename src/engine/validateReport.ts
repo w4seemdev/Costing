@@ -1,4 +1,4 @@
-import type Decimal from 'decimal.js';
+import Decimal from 'decimal.js';
 import { scrapAreaM2 } from './actualCost';
 import { dec, sum } from './money';
 import { priceOn } from './prices';
@@ -7,7 +7,8 @@ import type { DailyReport, MaterialMapping, PricePoint } from './types';
 export interface ValidationContext {
   prices: readonly PricePoint[];
   mappings: readonly MaterialMapping[];
-  standardQty?: readonly { recipeRow: number; sq: number }[];
+  /** Pass Decimals from standardQuantities: floats can tip a value sitting on the tolerance boundary. */
+  standardQty?: readonly { recipeRow: number; sq: number | Decimal }[];
   weightSpec?: { expectedKgPerM2: number };
   cementKgPerM2Range?: readonly [number, number];
 }
@@ -110,14 +111,15 @@ function usageIssues(report: Readonly<DailyReport>, ctx: Readonly<ValidationCont
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
   for (const { recipeRow, sq } of ctx.standardQty ?? []) {
-    if (sq <= 0) continue;
+    const standard = new Decimal(sq);
+    if (standard.lte(0)) continue;
     const mapping = ctx.mappings.find((mapping) => mapping.recipeRow === recipeRow);
     if (!mapping) continue;
 
     const mapped = report.materials.filter(({ material }) => mapping.materials.includes(material));
-    const delta = sum(mapped.map(({ kg }) => dec(kg))).minus(sq).abs();
+    const delta = sum(mapped.map(({ kg }) => dec(kg))).minus(standard).abs();
     const tolerance = mapping.kind === 'cement' ? 0.05 : 0.1;
-    if (!delta.gt(dec(sq).times(tolerance))) continue;
+    if (!delta.gt(standard.times(tolerance))) continue;
     if (mapped.some(({ comment }) => Boolean(comment?.trim()))) {
       warnings.push(usageIssue('USAGE_OUT_OF_TOLERANCE', mapping.materials));
     } else {

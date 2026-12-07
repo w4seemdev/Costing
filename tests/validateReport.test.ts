@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dec } from '../src/engine/money';
 import type { DailyReport } from '../src/engine/types';
 import { canEdit, canSubmit, reversalEntry, validateReport } from '../src/engine/validateReport';
 import type { Issue, ValidationContext } from '../src/engine/validateReport';
@@ -91,6 +92,16 @@ describe('validateReport', () => {
     const materials = [{ material: 'X', kg: 228 }, { material: 'Y', kg: 176 }];
 
     expect(validateReport({ ...report, materials }, { ...ctx, standardQty })).toEqual([]);
+  });
+
+  it('compares usage with an exact decimal standard so the 5% boundary holds', () => {
+    // 20/7 kg as a float rounds down, which pushes 3 kg (exactly +5%) past the tolerance.
+    const exactQty = [{ recipeRow: 0, sq: dec(20).div(7) }, { recipeRow: 1, sq: dec(160) }];
+    const materials = [{ material: 'X', kg: 3 }, { material: 'Y', kg: 160 }];
+
+    const issues = validateReport({ ...report, materials }, { ...ctx, standardQty: exactQty, cementKgPerM2Range: [0, 1000] });
+
+    expect(issues).toEqual([]);
   });
 
   it('skips nonpositive standards and unmapped standard rows', () => {

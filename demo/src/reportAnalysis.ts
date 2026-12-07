@@ -24,7 +24,7 @@ function reportStandardQuantities(report: DailyReport) {
 
   const { recipe, faceYield, backYield, wastePct } = reportProduct;
   return standardQuantities(recipe, faceYield, backYield, wastePct, goodArea)
-    .map((sq, recipeRow) => ({ recipeRow, sq: sq.toNumber() }));
+    .map((sq, recipeRow) => ({ recipeRow, sq }));
 }
 
 export function analyzeReport(report: DailyReport, linkedOverhead: boolean, validNumbers: boolean) {
