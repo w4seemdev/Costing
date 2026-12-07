@@ -304,8 +304,9 @@
 .segment-depreciation { background: var(--segment-depreciation); }
 .segment-overhead { background: var(--segment-overhead); }
 
-@media (min-width: 107.5rem) {
+@media (min-width: 84rem) {
   .executive-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .executive-metrics .metric { padding: var(--space-3); }
 }
 
 @media (max-width: 56rem) {

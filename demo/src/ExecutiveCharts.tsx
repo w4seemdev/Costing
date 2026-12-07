@@ -65,7 +65,7 @@ function RankingPlot({ ranks, maximum, onOpen }: {
 
 function RankingTable({ ranks, onOpen }: { ranks: ReturnType<typeof rankProducts>; onOpen: OpenProduct }) {
   return <ChartTable label="Standard cost ranking as table" subject="Product"
-    columns={[{ label: 'Standard cost (SAR/m²)' }]}
+    columns={[{ label: 'Standard cost (SAR/m²)', numeric: true }]}
     rows={ranks.map(({ product, catalogIndex, cost }) => ({
       key: catalogIndex,
       label: <Button variant="ghost" onClick={() => onOpen(catalogIndex)}><bdi>{product.label}</bdi> · <bdi>{product.code}</bdi></Button>,
@@ -132,7 +132,7 @@ export function CompositionChart({ products, source, onOpen }: {
         <ChartDataView label="Cost composition"
           summary={`Cost components in SAR per square meter for ${mode === 'average' ? 'the simple average of calculated product costs' : selected?.product.label ?? 'the chosen product'}.`}
           table={<ChartTable label="Cost composition as table" subject="Component"
-            columns={[{ label: 'Amount (SAR/m²)' }, { label: 'Share of cost (%)' }]}
+            columns={[{ label: 'Amount (SAR/m²)', numeric: true }, { label: 'Share of cost (%)', numeric: true }]}
             rows={segments.map(({ id, label, amount, share }) => ({ key: id, label, values: [money(amount), percent(share)] }))} />}>
           <CostComposition segments={segments} standalone={false} />
         </ChartDataView>
@@ -163,7 +163,7 @@ function BridgePlot({ bridge }: { bridge: Bridge }) {
 
 function BridgeTable({ bridge }: { bridge: Bridge }) {
   return <ChartTable label="Standard to actual cost bridge as table" subject="Cost or variance"
-    columns={[{ label: 'Amount (SAR/m²)' }, { label: 'Running cost (SAR/m²)' }, { label: 'Direction', numeric: false }]}
+    columns={[{ label: 'Amount (SAR/m²)', numeric: true }, { label: 'Running cost (SAR/m²)', numeric: true }, { label: 'Direction', numeric: false }]}
     rows={bridge.rows.map(({ id, label, kind, value, after }) => ({
       key: id, label, values: [kind === 'total' ? money(value) : varianceMoney(value),
         money(after), kind === 'total' ? 'Total' : costVariancePresentation(value).detail],
@@ -197,7 +197,7 @@ export function ContributorsChart({ contributors }: { contributors: Contributors
           <ChartDataView label="Largest material contributors"
             summary="Material usage and price variances for the sample day, ranked by the size of the difference in SAR."
             table={<ChartTable label="Largest material contributors as table" subject="Material"
-              columns={[{ label: 'Variance (SAR)' }, { label: 'Direction', numeric: false }]}
+              columns={[{ label: 'Variance (SAR)', numeric: true }, { label: 'Direction', numeric: false }]}
               rows={contributors.map(({ id, name, value }) => ({
                 key: id, label: <bdi>{name}</bdi>, values: [varianceMoney(value), costVariancePresentation(value).detail],
               }))} />}>

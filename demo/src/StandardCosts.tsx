@@ -79,11 +79,17 @@ export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenPr
     setSort((current) => ({ column, direction: current.column === column && current.direction === 'asc' ? 'desc' : 'asc' }));
   }
 
+  function clearSearch() {
+    setQuery('');
+    document.getElementById('standard-search')?.focus();
+  }
+
   return (
     <Card className="standard-card">
       <div className="toolbar standard-toolbar">
         <div className="standard-search">
-          <SearchInput label="Search products" placeholder="Name or code" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+          <SearchInput id="standard-search" label="Search products" placeholder="Name or code" value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)} />
         </div>
         <div className="term-label">
           <label className="toggle-control">
@@ -95,12 +101,12 @@ export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenPr
       </div>
       <div className="toolbar">
         <p role="status">Showing {quantity(results.length)} of {quantity(products.length)} products</p>
-        {query !== '' && results.length > 0 && <Button variant="ghost" onClick={() => setQuery('')}>Clear search</Button>}
+        {query !== '' && results.length > 0 && <Button variant="ghost" onClick={clearSearch}>Clear search</Button>}
       </div>
       {results.length === 0 ? (
         products.length === 0
           ? <EmptyState heading={states.catalogEmpty.title}>{states.catalogEmpty.description}</EmptyState>
-          : <EmptyState heading={states.standardSearchEmpty.title} action={<Button variant="ghost" onClick={() => setQuery('')}>Clear search</Button>}>
+          : <EmptyState heading={states.standardSearchEmpty.title} action={<Button variant="ghost" onClick={clearSearch}>Clear search</Button>}>
               {states.standardSearchEmpty.description}
             </EmptyState>
       ) : <CostTable products={results} sort={sort} onSort={changeSort} onOpenProduct={onOpenProduct} activeIndex={activeIndex} />}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { SourceBadge, type CatalogSource } from './AppShell';
 import type { CostedProduct } from './catalog';
 import { catalogActionCopy } from './content/status';
@@ -73,6 +73,26 @@ function SampleDayCharts({ day }: { day: SampleDay }) {
   return <div className="executive-grid"><BridgeChart bridge={bridge} /><ContributorsChart contributors={contributors} /></div>;
 }
 
+function DashboardPagination({ page, pageCount, setPage }: { page: number; pageCount: number; setPage: (page: number) => void }) {
+  const status = useRef<HTMLSpanElement>(null);
+  if (pageCount <= 1) return null;
+
+  function moveTo(next: number) {
+    if (next === 1 || next === pageCount) status.current?.focus();
+    setPage(next);
+  }
+
+  return (
+    <div className="catalog-pagination" aria-label="Product table pages">
+      <Button variant="secondary" onClick={() => moveTo(page - 1)} disabled={page === 1}
+        title={page === 1 ? catalogActionCopy.previous : undefined} aria-describedby="dashboard-page-status">Previous page</Button>
+      <span ref={status} role="status" tabIndex={-1} id="dashboard-page-status">Page {quantity(page)} of {quantity(pageCount)}</span>
+      <Button variant="secondary" onClick={() => moveTo(page + 1)} disabled={page === pageCount}
+        title={page === pageCount ? catalogActionCopy.next : undefined} aria-describedby="dashboard-page-status">Next page</Button>
+    </div>
+  );
+}
+
 function AtAGlance({ products, source, onOpenProduct, onViewAll, hasFilters }: Pick<DashboardProps,
   'products' | 'source' | 'onOpenProduct' | 'onViewAll'> & { hasFilters: boolean }) {
   const [page, setPage] = useState(1);
@@ -95,7 +115,7 @@ function AtAGlance({ products, source, onOpenProduct, onViewAll, hasFilters }: P
               <tr key={catalogIndex}>
                 <th scope="row"><Button variant="ghost" onClick={() => onOpenProduct(catalogIndex)}
                   className="at-a-glance-product" title={product.label}><bdi>{product.label}</bdi><small><bdi>{product.code}</bdi></small></Button></th>
-                <td><bdi>{product.group || 'Uncategorized'}</bdi></td>
+                <td><bdi>{product.group.trim() || 'Uncategorized'}</bdi></td>
                 <td className="amount-cell"><bdi>{cost ? money(cost.totalCost) : '—'}</bdi></td>
                 <td className="amount-cell"><bdi>{cost ? money(cost.price) : '—'}</bdi></td>
               </tr>
@@ -103,15 +123,7 @@ function AtAGlance({ products, source, onOpenProduct, onViewAll, hasFilters }: P
           </tbody>
         </Table>
       )}
-      {batch.pageCount > 1 && (
-        <div className="catalog-pagination" aria-label="Product table pages">
-          <Button variant="secondary" onClick={() => setPage(batch.page - 1)} disabled={batch.page === 1}
-            title={batch.page === 1 ? catalogActionCopy.previous : undefined} aria-describedby="dashboard-page-status">Previous page</Button>
-          <span role="status" id="dashboard-page-status">Page {quantity(batch.page)} of {quantity(batch.pageCount)}</span>
-          <Button variant="secondary" onClick={() => setPage(batch.page + 1)} disabled={batch.page === batch.pageCount}
-            title={batch.page === batch.pageCount ? catalogActionCopy.next : undefined} aria-describedby="dashboard-page-status">Next page</Button>
-        </div>
-      )}
+      <DashboardPagination page={batch.page} pageCount={batch.pageCount} setPage={setPage} />
       <Button variant="secondary" onClick={onViewAll}>View all in Standard Costs</Button>
     </Card>
   );

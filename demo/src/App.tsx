@@ -99,7 +99,7 @@ export function App() {
       {tab !== 'daily' && tab !== 'guide' && <CatalogNotice catalog={catalog} retry={retry} />}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
         <HowToRead page="dashboard" />
-        <Dashboard products={products} source={catalog.source} linkedOverhead={linkedOverhead}
+        <Dashboard key={catalog.source} products={products} source={catalog.source} linkedOverhead={linkedOverhead}
           onOpenProduct={openProduct} onViewAll={() => setTab('standard')} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
