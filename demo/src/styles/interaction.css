@@ -19,7 +19,7 @@
   min-block-size: var(--space-8);
   padding: var(--space-1);
   border-radius: var(--radius-pill);
-  color: var(--accent-dark);
+  color: var(--accent-ink);
 }
 
 .info-tip-content {
@@ -64,7 +64,7 @@
 .segmented-option[aria-pressed="true"]:enabled:hover {
   border-color: var(--control-line);
   background: var(--surface);
-  color: var(--accent-dark);
+  color: var(--accent-ink);
   box-shadow: var(--shadow-low);
 }
 

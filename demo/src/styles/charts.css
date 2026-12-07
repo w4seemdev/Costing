@@ -56,7 +56,7 @@
 }
 
 .filter-chips > .button:enabled:hover { border-color: var(--accent); background: var(--surface-active); }
-.filter-chips > .button:enabled:active { background: var(--accent-dark); color: var(--surface); }
+.filter-chips > .button:enabled:active { background: var(--accent-dark); color: var(--on-accent); }
 
 .dashboard-insight {
   padding: var(--space-3) var(--space-4);
@@ -206,12 +206,12 @@
   inset-inline-start: 0;
   display: block;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--chart-bar);
 }
 
 .chart-bar.is-increase { background: var(--unfavorable); }
 .chart-bar.is-decrease { background: var(--segment-labor); }
-.chart-bar.is-total { background: var(--accent-dark); }
+.chart-bar.is-total { background: var(--chart-total); }
 
 .chart-axis {
   display: flex;

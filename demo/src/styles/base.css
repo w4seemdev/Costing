@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   font: var(--text-md) / var(--leading-body) var(--font);
   font-variant-numeric: tabular-nums;
   color: var(--ink);

@@ -74,7 +74,7 @@ fieldset > .report-feedback-details { margin-block-start: var(--space-2); }
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: var(--weight-bold);
 }
 .reversal-record td[dir] { white-space: normal; min-inline-size: 8rem; overflow-wrap: anywhere; }

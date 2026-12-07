@@ -12,6 +12,7 @@ import { HowToRead } from './HowToRead';
 import { sampleProducts } from './data/sample';
 import { ProductCard } from './ProductCard';
 import { StandardCosts } from './StandardCosts';
+import { StartHere, StepNav } from './StepNav';
 import { Button, ErrorState, Skeleton } from './ui';
 
 interface Catalog {
@@ -98,14 +99,17 @@ export function App() {
     <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
       {tab !== 'daily' && tab !== 'guide' && <CatalogNotice catalog={catalog} retry={retry} />}
       <section hidden={tab !== 'dashboard' || catalog.source === 'loading'} data-screen="dashboard">
+        <StartHere onNavigate={setTab} />
         <HowToRead page="dashboard" />
         <Dashboard key={catalog.source} products={products} source={catalog.source} linkedOverhead={linkedOverhead}
           onOpenProduct={openProduct} onViewAll={() => setTab('standard')} />
+        <StepNav page="dashboard" onNavigate={setTab} />
       </section>
       <section hidden={tab !== 'standard' || catalog.source === 'loading'} data-screen="standard">
         <HowToRead page="standard" />
         <StandardCosts key={catalog.source} products={products} linkedOverhead={linkedOverhead} activeIndex={productIndex}
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
+        <StepNav page="standard" onNavigate={setTab} />
       </section>
       <section hidden={tab !== 'product' || catalog.source === 'loading'} data-screen="product">
         <HowToRead page="product" />
@@ -113,16 +117,19 @@ export function App() {
         <ProductCard products={products} index={products[productIndex] ? productIndex : 0}
           onSelect={selectProduct} onBack={() => setTab('standard')} />
         <PrintSource source={catalog.source} />
+        <StepNav page="product" onNavigate={setTab} />
       </section>
       <section hidden={tab !== 'daily'} data-screen="daily">
         <HowToRead page="daily" />
         <PrintHeading title="Daily Report" source="sample" />
         <DailyReportView linkedOverhead={linkedOverhead} />
         <PrintSource source="sample" />
+        <StepNav page="daily" onNavigate={setTab} />
       </section>
       <section hidden={tab !== 'guide'} data-screen="guide">
         <HowToRead page="guide" />
         <Guide onNavigate={setTab} />
+        <StepNav page="guide" onNavigate={setTab} />
       </section>
     </AppShell>
   );

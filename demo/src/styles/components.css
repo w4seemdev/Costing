@@ -8,7 +8,7 @@ button {
   border: 1px solid var(--transparent);
   border-radius: var(--radius-sm);
   background: var(--accent);
-  color: var(--surface);
+  color: var(--on-accent);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
@@ -19,11 +19,11 @@ button {
 button:enabled:hover { background: var(--accent-dark); }
 button:enabled:active { background: var(--accent-pressed); }
 .button-secondary { border-color: var(--control-line); background: var(--surface); color: var(--ink); }
-.button-ghost, .button-icon { background: var(--transparent); color: var(--accent-dark); }
+.button-ghost, .button-icon { background: var(--transparent); color: var(--accent-ink); }
 .button-icon { min-inline-size: var(--space-10); padding: var(--space-2); }
-.button-danger { background: var(--unfavorable); }
-.button-danger:enabled:hover { background: var(--unfavorable-hover); }
-.button-danger:enabled:active { background: var(--unfavorable-active); }
+.button-danger { background: var(--danger); }
+.button-danger:enabled:hover { background: var(--danger-hover); }
+.button-danger:enabled:active { background: var(--danger-active); }
 :is(.button-secondary, .button-ghost, .button-icon):enabled:hover { background: var(--surface-hover); }
 :is(.button-secondary, .button-ghost, .button-icon):enabled:active { background: var(--surface-active); }
 button:disabled {
@@ -156,7 +156,7 @@ tbody tr:nth-child(even) { background: var(--subtle); }
 tbody tr:hover, tbody tr:focus-within { background: var(--surface-hover); }
 tbody tr.is-selected { background: var(--surface-active); }
 tbody tr:last-child > *, tfoot tr:last-child > * { border-block-end: 0; }
-tfoot { color: var(--accent-dark); background: var(--info-bg); font-weight: var(--weight-bold); }
+tfoot { color: var(--accent-ink); background: var(--info-bg); font-weight: var(--weight-bold); }
 tfoot tr:first-child > * { border-block-start: 1px solid var(--line); }
 
 .badge {
