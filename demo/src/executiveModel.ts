@@ -23,7 +23,7 @@ export function rankProducts(products: readonly CostedProduct[], order: 'highest
   }));
 }
 
-export interface VarianceBridgeInput {
+interface VarianceBridgeInput {
   standardPerM2: Decimal;
   actualPerM2: Decimal;
   goodAreaM2: Decimal;
@@ -31,7 +31,7 @@ export interface VarianceBridgeInput {
   conversion: ReturnType<typeof conversionVariances>;
 }
 
-export interface BridgeRow {
+interface BridgeRow {
   id: string;
   label: string;
   kind: 'total' | 'change';

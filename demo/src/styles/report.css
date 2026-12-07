@@ -22,7 +22,6 @@
 .report-results .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .report-results .table-scroll { max-inline-size: 100%; }
 .report-results td { text-align: end; font-variant-numeric: tabular-nums; }
-.report-results td:first-child { text-align: start; }
 .report-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
 .report-heading h2 { overflow-wrap: anywhere; }
 .report-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

@@ -118,12 +118,7 @@
 .executive-rank-list {
   display: grid;
   gap: var(--space-1);
-  margin-block-end: 0;
-  padding: 0;
-  list-style: none;
 }
-
-.executive-rank-list > li { min-inline-size: 0; }
 
 .executive-mark {
   display: grid;
@@ -214,9 +209,9 @@
   background: var(--accent);
 }
 
-.chart-bar.is-increase, .executive-mark.is-increase .chart-bar { background: var(--unfavorable); }
-.chart-bar.is-decrease, .executive-mark.is-decrease .chart-bar { background: var(--segment-labor); }
-.chart-bar.is-total, .executive-mark.is-total .chart-bar { background: var(--accent-dark); }
+.chart-bar.is-increase { background: var(--unfavorable); }
+.chart-bar.is-decrease { background: var(--segment-labor); }
+.chart-bar.is-total { background: var(--accent-dark); }
 
 .chart-axis {
   display: flex;
@@ -229,7 +224,7 @@
 }
 
 .chart-note { color: var(--muted); font-size: var(--text-label); }
-.at-a-glance :is(th, td):first-child { max-inline-size: 22rem; }
+.at-a-glance th:first-child { max-inline-size: 22rem; }
 
 .at-a-glance-product.button {
   display: grid;

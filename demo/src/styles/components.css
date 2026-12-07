@@ -133,12 +133,6 @@ table {
   font-size: var(--text-sm);
 }
 
-caption {
-  padding: var(--space-3);
-  text-align: start;
-  font-weight: var(--weight-bold);
-}
-
 th, td {
   padding: var(--space-3);
   border-block-end: 1px solid var(--line);
@@ -160,7 +154,7 @@ td, th.number { white-space: nowrap; }
 tbody th { overflow-wrap: anywhere; }
 tbody tr:nth-child(even) { background: var(--subtle); }
 tbody tr:hover, tbody tr:focus-within { background: var(--surface-hover); }
-tbody tr:is(.is-selected, [data-selected="true"], [aria-selected="true"]) { background: var(--surface-active); }
+tbody tr.is-selected { background: var(--surface-active); }
 tbody tr:last-child > *, tfoot tr:last-child > * { border-block-end: 0; }
 tfoot { color: var(--accent-dark); background: var(--info-bg); font-weight: var(--weight-bold); }
 tfoot tr:first-child > * { border-block-start: 1px solid var(--line); }
@@ -306,7 +300,7 @@ input:not([type="checkbox"]), select, textarea {
   border-end-end-radius: 0;
 }
 
-input[type="date"], input[type="number"] { direction: ltr; font-variant-numeric: tabular-nums; }
+input[type="date"] { direction: ltr; font-variant-numeric: tabular-nums; }
 input[type="checkbox"] { inline-size: 1rem; block-size: 1rem; margin: 0; accent-color: var(--accent); }
 input[type="checkbox"]:enabled, select:enabled { cursor: pointer; }
 textarea { min-block-size: var(--space-16); resize: vertical; }
