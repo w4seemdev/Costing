@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { GlossaryKey } from './content/glossary';
 import { feedbackForField, inputFeedback, type ReportFeedback } from './reportFeedback';
 import { parseReportNumber, reportNumberRule, type ReportNumberDraft,
   type ReportNumberIssues, type ReportNumberPath } from './reportNumbers';
@@ -17,12 +16,10 @@ interface NumberInputProps {
   path: ReportNumberPath;
   value: number | undefined;
   numbers: NumberInputs;
-  helper?: ReactNode;
   suffix?: string;
-  term?: GlossaryKey;
 }
 
-export function NumberInput({ label, path, value, numbers, helper, suffix, term }: NumberInputProps) {
+export function NumberInput({ label, path, value, numbers, suffix }: NumberInputProps) {
   const text = numbers.draft[path] ?? String(value ?? '');
   const issue = numbers.issues[path];
   const rule = reportNumberRule(path);
@@ -36,7 +33,7 @@ export function NumberInput({ label, path, value, numbers, helper, suffix, term 
   }
 
   return (
-    <ConnectedReportField path={path} label={label} helper={helper} suffix={suffix} term={term} feedback={messages}>
+    <ConnectedReportField path={path} label={label} suffix={suffix} feedback={messages}>
       {(control) => <input {...control} type="text" className="number" dir="ltr"
         inputMode={rule === 'positive-integer' ? 'numeric' : 'decimal'} value={text}
         onChange={(event) => numbers.onChange(path, event.currentTarget.value)} onBlur={normalize} />}

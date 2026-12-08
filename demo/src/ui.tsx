@@ -27,12 +27,11 @@ interface StatCardProps {
   value: ReactNode;
   detail?: ReactNode;
   caption?: ReactNode;
-  source?: ReactNode;
   tone?: 'neutral' | 'favorable' | 'unfavorable';
   className?: string;
 }
 
-export function StatCard({ label, value, detail, caption, source, tone = 'neutral', className = '' }: StatCardProps) {
+export function StatCard({ label, value, detail, caption, tone = 'neutral', className = '' }: StatCardProps) {
   return (
     <div className={`metric metric-${tone} ${className}`}>
       <dt>{label}</dt>
@@ -40,7 +39,6 @@ export function StatCard({ label, value, detail, caption, source, tone = 'neutra
         <bdi className="metric-value">{value}</bdi>
         {detail !== undefined && <span className="metric-detail">{detail}</span>}
         {caption !== undefined && <span className="metric-caption">{caption}</span>}
-        {source !== undefined && <span className="metric-source">{source}</span>}
       </dd>
     </div>
   );
@@ -68,7 +66,7 @@ export function Badge({ tone = 'neutral', className = '', ...props }: BadgeProps
   return <span {...props} className={`badge badge-${tone} ${className}`} />;
 }
 
-const alertLabel = { info: 'Information', error: 'Action required', warning: 'Review needed', success: 'Ready' } as const;
+const alertLabel = { info: 'Information', error: 'Action required', warning: 'Review needed' } as const;
 
 interface AlertProps extends ComponentPropsWithoutRef<'div'> {
   tone?: keyof typeof alertLabel;
@@ -86,16 +84,14 @@ export function Alert({ tone = 'info', heading = alertLabel[tone], className = '
 
 interface FormFieldProps extends ComponentPropsWithoutRef<'label'> {
   label: ReactNode;
-  helper?: ReactNode;
   feedback?: ReactNode;
   suffix?: string;
 }
 
-export function FormField({ label, children, helper, feedback, suffix, className = '', ...props }: FormFieldProps) {
+export function FormField({ label, children, feedback, suffix, className = '', ...props }: FormFieldProps) {
   return (
     <label {...props} className={`field ${className}`}>
       <span>{label}</span>
-      {helper !== undefined && <span className="field-helper">{helper}</span>}
       {suffix === undefined ? children : (
         <span className="field-affix">{children}<span className="field-suffix" aria-hidden="true">{suffix}</span></span>
       )}

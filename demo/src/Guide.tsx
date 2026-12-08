@@ -70,18 +70,8 @@ export function Guide({ onNavigate }: { onNavigate: (page: Page) => void }) {
 
   return (
     <div className="screen-stack">
-      <Card>
-        <h2>About production costing</h2>
-        <p>The app compares the expected cost of making a product with its reported production cost. Use it to see what makes up the cost and why it changes.</p>
-        <p>Costs are shown in Saudi riyals (SAR). Rates shown per square meter use the area of the finished product.</p>
-      </Card>
       <Walkthrough onNavigate={onNavigate} onGlossary={() => glossaryHeading.current?.focus()} />
       <Glossary headingRef={glossaryHeading} />
-      <Card aria-labelledby="guide-scope">
-        <h2 id="guide-scope">What this demo does not include</h2>
-        <ul className="guide-scope"><li>Login or user accounts</li><li>A database or saved records</li><li>An Oracle integration</li></ul>
-        <p>The Daily Report uses invented sample data.</p>
-      </Card>
     </div>
   );
 }

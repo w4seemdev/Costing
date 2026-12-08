@@ -7,13 +7,13 @@ export type ReportNumberPath = 'plates' | 'areaPerPlateM2' | 'dayTotalPlates' | 
   | 'declaredAreaM2' | 'declaredMaterialKgTotal' | 'salePrice' | `materials[${number}].kg` | `scrap[${number}].qty`;
 
 export type ReportNumberDraft = Partial<Record<ReportNumberPath, string>>;
-export interface NumberIssue { message: string; tone: 'error' | 'warning' }
+export interface NumberIssue { message: string; tone: 'error' }
 export type ReportNumberIssues = Partial<Record<ReportNumberPath, NumberIssue>>;
 
 type ParsedNumber = { kind: 'value'; value: number } | { kind: 'omitted' } | { kind: 'invalid'; issue: NumberIssue };
 
-function invalid(message: string, tone: NumberIssue['tone'] = 'error'): ParsedNumber {
-  return { kind: 'invalid', issue: { message, tone } };
+function invalid(message: string): ParsedNumber {
+  return { kind: 'invalid', issue: { message, tone: 'error' } };
 }
 
 export function reportNumberRule(path: ReportNumberPath): NumberRule {
@@ -48,7 +48,7 @@ export function parseReportNumber(raw: string, rule: NumberRule): ParsedNumber {
 
   const normalized = text.replaceAll(',', '');
   const value = Number(normalized);
-  if (value > maxInput) return invalid('This value is too large. Enter one billion or less.', 'warning');
+  if (value > maxInput) return invalid('This value is too large. Enter one billion or less.');
   const fraction = normalized.split('.')[1]?.replace(/0+$/, '');
   if (fraction && fraction.length > maxFractionDigits) return invalid('Use up to six decimal places.');
   if (rule === 'positive-integer' && !Number.isInteger(value)) return invalid('Enter a whole number.');

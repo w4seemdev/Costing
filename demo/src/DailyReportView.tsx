@@ -2,40 +2,28 @@ import { useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type 
 import { marginAtPrice } from '../../src/engine/pricing';
 import type { DailyReport } from '../../src/engine/types';
 import { canEdit } from '../../src/engine/validateReport';
-import { states } from './content/states';
-import { actionBlockCopy, reportStatusCopy } from './content/status';
+import { actionBlockCopy } from './content/status';
 import { reportProduct, sampleMappings, sampleReport } from './data/sample';
 import { ReportFields } from './ReportFields';
 import { ReportResults } from './ReportResults';
 import { ReportStatus } from './ReportStatus';
 import { Icon } from './Icon';
 import { ReversalView } from './ReversalView';
-import { Alert, Button } from './ui';
-import { analyzeReport, tryCalculate, type ReportAnalysis } from './reportAnalysis';
+import { Button } from './ui';
+import { analyzeReport, tryCalculate } from './reportAnalysis';
 import { reportFeedback, type ReportFeedback } from './reportFeedback';
 import { parseReportNumber, readReportNumbers, reportNumberRule, type ReportNumberDraft, type ReportNumberPath } from './reportNumbers';
-import { reportValidationState } from './reportValidation';
 import { ReportFeedbackList } from './ReportValidationFeedback';
 import { approveReport, openReportReversal, reportActionBlock, resetReportExample, visibleReportIssues } from './reportWorkflow';
 
-function ValidationMessages({ complete, issues, actual, feedback }: Pick<ReportAnalysis, 'complete' | 'issues' | 'actual'> & {
-  feedback: readonly ReportFeedback[];
-}) {
-  const state = reportValidationState(complete, issues);
+function ValidationMessages({ feedback }: { feedback: readonly ReportFeedback[] }) {
   const count = feedback.length;
-  const heading = count === 0 ? 'Report validation' : count === 1 ? '1 thing needs your attention' : `${count} things need your attention`;
-
   return (
     <section aria-live="polite" aria-label="Report validation">
-      <h3>{heading}</h3>
-      {state === 'incomplete' && <Alert tone="warning" heading={states.reportIncomplete.title}>{states.reportIncomplete.description}</Alert>}
-      {state === 'unavailable' && <Alert tone="warning" heading={states.reportValidationUnavailable.title}>
-        {states.reportValidationUnavailable.description}
-      </Alert>}
-      {state === 'valid' && (actual
-        ? <Alert tone="success">The report passed validation.</Alert>
-        : <Alert tone="warning" heading={states.reportCostUnavailable.title}>{states.reportCostUnavailable.description}</Alert>)}
-      {count > 0 && <ReportFeedbackList feedback={feedback} />}
+      {count > 0 && <>
+        <h3>{count === 1 ? '1 thing needs your attention' : `${count} things need your attention`}</h3>
+        <ReportFeedbackList feedback={feedback} />
+      </>}
     </section>
   );
 }
@@ -85,7 +73,7 @@ function OriginalReport({
   const editable = canEdit(report);
   const blocked = reportActionBlock(analysis.complete, analysis.issues, actual !== null);
   const displayedIssues = visibleReportIssues(report.status, analysis.issues);
-  const feedback = reportFeedback(report, displayedIssues ?? [], issues, sampleMappings);
+  const feedback = reportFeedback(report, displayedIssues ?? [], issues, sampleMappings).filter(({ tone }) => tone === 'error');
   const numbers = { draft: numberDraft, issues, feedback, onChange: onNumberChange };
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -102,13 +90,11 @@ function OriginalReport({
           <Button variant="danger" className="screen-only" onClick={onReset}>Reset example</Button>
         </div>
         <ReportStatus status={report.status} />
-        <p className="report-workflow-copy" role="status">{reportStatusCopy[report.status]}</p>
       </div>
-      <Alert>Daily report data is invented sample data, not factory data.</Alert>
       <div className="report-layout">
         <form className="panel report-form" onSubmit={submit} noValidate>
           <h2>Report inputs</h2>
-          <ValidationMessages complete={analysis.complete} issues={displayedIssues} actual={actual} feedback={feedback} />
+          <ValidationMessages feedback={feedback} />
           <ReportFields report={report} setReport={setReport} disabled={!editable} feedback={feedback} numbers={numbers} />
           <ReportActions status={report.status} blocked={blocked} hasReversal={hasReversal}
             onApprove={() => setReport((current) => approveReport(current, blocked))} onReversal={onReversal} />
@@ -173,7 +159,6 @@ export function DailyReportView({ linkedOverhead }: { linkedOverhead: boolean })
   if (showReversal && reversal !== null) {
     return (
       <div className="daily-report" ref={reversalView} tabIndex={-1} role="region" aria-label="Reversal entry">
-        <Alert>Daily report data is invented sample data, not factory data.</Alert>
         <ReversalView report={reversal} onBack={showOriginalReport} onReset={resetExample} />
       </div>
     );

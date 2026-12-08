@@ -48,7 +48,6 @@ interface VarianceBridge {
   rows: BridgeRow[];
   minimum: Decimal;
   maximum: Decimal;
-  scrapPerM2: Decimal;
 }
 
 const residualTolerance = dec(1e-12);
@@ -97,7 +96,7 @@ export function varianceBridge(input: VarianceBridgeInput): VarianceBridge {
     widthPct: percentage(step.after.minus(step.before).abs(), scale),
   }));
 
-  return { rows, minimum, maximum, scrapPerM2: perM2(input.conversion.scrapCost) };
+  return { rows, minimum, maximum };
 }
 
 interface MaterialContribution {

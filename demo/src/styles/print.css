@@ -1,55 +1,14 @@
-.print-heading, .print-source { display: none; }
+.print-heading { display: none; }
 
 @page { size: A4 portrait; margin: 12mm; }
 
 @media print {
-  /* Paper stays light: the screen theme is dark, so print swaps the colour tokens back. */
-  :root {
-    color-scheme: light;
-    --surface: #fff;
-    --subtle: #f7f9fc;
-    --page: #eff3f8;
-    --line: #dce4ef;
-    --control-line: #798ba3;
-    --muted: #4c6079;
-    --ink: #142238;
-    --disabled-surface: #e8edf4;
-    --disabled-ink: #4c6079;
-    --accent: #2457a6;
-    --accent-dark: #1d478a;
-    --accent-pressed: #16366b;
-    --accent-ink: #1d478a;
-    --surface-hover: #edf3fd;
-    --surface-active: #dee9fb;
-    --focus: #1764c2;
-    --favorable: #146047;
-    --favorable-bg: #eaf6ef;
-    --favorable-line: #9bc8b1;
-    --unfavorable: #972f3b;
-    --unfavorable-bg: #fff0f0;
-    --unfavorable-line: #e8b1bc;
-    --danger: #972f3b;
-    --warning: #785009;
-    --warning-bg: #fff6df;
-    --warning-line: #dac087;
-    --info-bg: #edf3fd;
-    --info-line: #b3c9ed;
-    --segment-material: #2457a6;
-    --segment-labor: #008059;
-    --segment-consumables: #ad5216;
-    --segment-depreciation: #a24f81;
-    --segment-overhead: #515967;
-    --chart-total: #1d478a;
-    --shadow-low: none;
-    --shadow-raised: none;
-    --shadow-overlay: none;
-    background: var(--surface);
-  }
+  :root { background: var(--surface); }
   body { font-size: var(--text-sm); }
   :focus-visible { outline: none; }
 
   .erp-sidebar, .erp-topbar, .skip-link, .navigation-drawer, .mobile-navigation,
-  .product-actions, .screen-only, .info-tip, .info-tip-content, .submit-row {
+  .product-actions, .screen-only, .submit-row {
     display: none !important;
   }
 
@@ -82,7 +41,6 @@
     box-shadow: none;
   }
 
-  .daily-report > .notice { margin-block: var(--space-3); }
   .report-form.panel > * + * { margin-block-start: var(--space-3); }
   :is(.product-view, .daily-report) :is(h2, h3, legend) { break-after: avoid-page; }
   :is(.product-view, .daily-report) :is(tr, .metrics, fieldset) { break-inside: avoid-page; }
@@ -105,7 +63,6 @@
   .report-results table { table-layout: fixed; font-size: var(--text-label); line-height: var(--leading-tight); }
   .report-results :is(th, td) { padding: var(--space-2) var(--space-1); white-space: normal; overflow-wrap: anywhere; }
   .report-results thead th:first-child { inline-size: 15%; }
-  .report-results .variance-direction { font-size: 0.625rem; }
   .reversal-record td[dir] { min-inline-size: 0; }
 
   .daily-report :is(input:not([type="checkbox"]), textarea, select) {
@@ -118,14 +75,4 @@
 
   .daily-report textarea { field-sizing: content; resize: none; }
   :is(.composition-bar, .composition-legend .segment) { print-color-adjust: exact; }
-
-  .print-source {
-    display: block;
-    margin-block-start: var(--space-4);
-    padding-block-start: var(--space-2);
-    border-block-start: 1px solid var(--line);
-    color: var(--muted);
-    font-size: var(--text-label);
-    break-inside: avoid-page;
-  }
 }

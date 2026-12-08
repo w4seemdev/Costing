@@ -68,7 +68,6 @@ function Breakdown({ cost }: Pick<CostedProduct, 'cost'>) {
       </Card>
       <Card>
         <h2>Cost breakdown</h2>
-        <p>The raw materials figure shows cost before waste. Standard cost uses materials with waste.</p>
         <Table label="Product cost breakdown">
           <thead><tr><th scope="col">Component</th><th scope="col" className="amount-cell"><TermLabel term="sar">SAR/m²</TermLabel></th></tr></thead>
           <tbody>
@@ -77,7 +76,6 @@ function Breakdown({ cost }: Pick<CostedProduct, 'cost'>) {
             ))}
           </tbody>
         </Table>
-        <p>Figures are rounded for display.</p>
       </Card>
     </div>
   );

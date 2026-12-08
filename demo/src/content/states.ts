@@ -18,7 +18,7 @@ export const states = {
   },
   catalogEmpty: {
     title: 'No products are available',
-    description: 'Check the data source in the page header. If you use local product data, add products to the file and reload.',
+    description: 'Add products to the local product file and reload.',
   },
   standardSearchEmpty: {
     title: 'No products match your search',

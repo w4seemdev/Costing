@@ -11,7 +11,6 @@
 
 .standard-product { min-inline-size: 11rem; max-inline-size: 16rem; white-space: normal; }
 .sort-control.button { display: flex; inline-size: 100%; gap: var(--space-1); white-space: nowrap; text-align: inherit; }
-.cost-sort-label { display: flex; align-items: center; }
 .amount-cell .sort-control { justify-content: end; }
 .standard-product .sort-control { justify-content: start; }
 .sort-control small, .standard-product-link small { display: block; color: var(--muted); font-size: var(--text-xs); }

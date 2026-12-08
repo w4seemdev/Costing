@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { parseMixFixture } from '../../src/import/mixFixture';
 import type { MixProduct } from '../../src/import/mixFixture';
-import { AppShell, SourceBadge, type CatalogSource, type Page } from './AppShell';
+import { AppShell, type CatalogSource, type Page } from './AppShell';
 import { costCatalog } from './catalog';
 import { NO_LOCAL_CATALOG } from './catalogLoading';
 import { states } from './content/states';
 import { Dashboard } from './Dashboard';
 import { DailyReportView } from './DailyReportView';
 import { Guide } from './Guide';
-import { HowToRead } from './HowToRead';
 import { sampleProducts } from './data/sample';
 import { ProductCard } from './ProductCard';
 import { StandardCosts } from './StandardCosts';
-import { StartHere, StepNav } from './StepNav';
 import { Button, ErrorState, Skeleton } from './ui';
 
 interface Catalog {
@@ -70,31 +68,12 @@ function CatalogNotice({ catalog, retry }: { catalog: Catalog; retry: () => void
   return loading ? <Skeleton label={states.catalogLoading.title} /> : null;
 }
 
-function PrintSource({ source }: { source: CatalogSource }) {
-  return <footer className="print-source">{source === 'local' ? 'Local product data' : 'Generated from invented sample data'}</footer>;
+function PrintHeading({ title }: { title: string }) {
+  return <header className="print-heading"><h1>{title}</h1></header>;
 }
 
-function PrintHeading({ title, source }: { title: string; source: CatalogSource }) {
-  return <header className="print-heading"><h1>{title}</h1><SourceBadge source={source} /></header>;
-}
-
-interface ScreenProps {
-  page: Page;
-  hidden: boolean;
-  onNavigate: (page: Page) => void;
-  children: ReactNode;
-}
-
-/* One demo step: Start here (Dashboard only), the reading notes, the screen itself, then Back/Next. */
-function Screen({ page, hidden, onNavigate, children }: ScreenProps) {
-  return (
-    <section hidden={hidden} data-screen={page}>
-      {page === 'dashboard' && <StartHere onNavigate={onNavigate} />}
-      <HowToRead page={page} />
-      {children}
-      <StepNav page={page} onNavigate={onNavigate} />
-    </section>
-  );
+function Screen({ page, hidden, children }: { page: Page; hidden: boolean; children: ReactNode }) {
+  return <section hidden={hidden} data-screen={page}>{children}</section>;
 }
 
 export function App() {
@@ -116,28 +95,26 @@ export function App() {
 
   const loading = catalog.source === 'loading';
   return (
-    <AppShell page={tab} source={catalog.source} onNavigate={setTab}>
+    <AppShell page={tab} onNavigate={setTab}>
       {tab !== 'daily' && tab !== 'guide' && <CatalogNotice catalog={catalog} retry={retry} />}
-      <Screen page="dashboard" hidden={tab !== 'dashboard' || loading} onNavigate={setTab}>
-        <Dashboard key={catalog.source} products={products} source={catalog.source} linkedOverhead={linkedOverhead}
+      <Screen page="dashboard" hidden={tab !== 'dashboard' || loading}>
+        <Dashboard key={catalog.source} products={products} linkedOverhead={linkedOverhead}
           onOpenProduct={openProduct} onViewAll={() => setTab('standard')} />
       </Screen>
-      <Screen page="standard" hidden={tab !== 'standard' || loading} onNavigate={setTab}>
+      <Screen page="standard" hidden={tab !== 'standard' || loading}>
         <StandardCosts key={catalog.source} products={products} linkedOverhead={linkedOverhead} activeIndex={productIndex}
           onLinkChange={setLinkedOverhead} onOpenProduct={openProduct} />
       </Screen>
-      <Screen page="product" hidden={tab !== 'product' || loading} onNavigate={setTab}>
-        <PrintHeading title="Product Card" source={catalog.source} />
+      <Screen page="product" hidden={tab !== 'product' || loading}>
+        <PrintHeading title="Product Card" />
         <ProductCard products={products} index={products[productIndex] ? productIndex : 0}
           onSelect={selectProduct} onBack={() => setTab('standard')} />
-        <PrintSource source={catalog.source} />
       </Screen>
-      <Screen page="daily" hidden={tab !== 'daily'} onNavigate={setTab}>
-        <PrintHeading title="Daily Report" source="sample" />
+      <Screen page="daily" hidden={tab !== 'daily'}>
+        <PrintHeading title="Daily Report" />
         <DailyReportView linkedOverhead={linkedOverhead} />
-        <PrintSource source="sample" />
       </Screen>
-      <Screen page="guide" hidden={tab !== 'guide'} onNavigate={setTab}>
+      <Screen page="guide" hidden={tab !== 'guide'}>
         <Guide onNavigate={setTab} />
       </Screen>
     </AppShell>

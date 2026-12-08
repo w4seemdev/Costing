@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { CostedProduct } from './catalog';
 import { states } from './content/states';
-import { costBreakdown, costTerms } from './costLabels';
+import { costBreakdown } from './costLabels';
 import { searchAndSortProducts, type CatalogColumn, type CatalogSort } from './catalogTable';
 import { money, quantity } from './format';
-import { GlossaryTip } from './GlossaryTip';
 import { Icon } from './Icon';
 import { Button, Card, EmptyState, SearchInput, Table } from './ui';
 
@@ -23,13 +22,10 @@ function SortHeader({ column, label, sort, onSort }: {
   return (
     <th scope="col" className={column === 'product' ? 'standard-product' : 'amount-cell'}
       aria-sort={direction === null ? undefined : direction === 'asc' ? 'ascending' : 'descending'}>
-      <div className="cost-sort-label">
-        <Button variant="ghost" className="sort-control" onClick={() => onSort(column)}>
-          <span>{label}{column !== 'product' && <small>SAR/m²</small>}</span>
-          <Icon name={direction === 'asc' ? 'sortUp' : direction === 'desc' ? 'sortDown' : 'sort'} />
-        </Button>
-        {column !== 'product' && <GlossaryTip term={costTerms[column]} />}
-      </div>
+      <Button variant="ghost" className="sort-control" onClick={() => onSort(column)}>
+        <span>{label}{column !== 'product' && <small>SAR/m²</small>}</span>
+        <Icon name={direction === 'asc' ? 'sortUp' : direction === 'desc' ? 'sortDown' : 'sort'} />
+      </Button>
     </th>
   );
 }
@@ -91,13 +87,10 @@ export function StandardCosts({ products, linkedOverhead, onLinkChange, onOpenPr
           <SearchInput id="standard-search" label="Search products" placeholder="Name or code" value={query}
             onChange={(event) => setQuery(event.currentTarget.value)} />
         </div>
-        <div className="term-label">
-          <label className="toggle-control">
-            <input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.currentTarget.checked)} />
-            Link overhead to production
-          </label>
-          <GlossaryTip term="linkedOverhead" />
-        </div>
+        <label className="toggle-control">
+          <input type="checkbox" checked={linkedOverhead} onChange={(event) => onLinkChange(event.currentTarget.checked)} />
+          Link overhead to production
+        </label>
       </div>
       <div className="toolbar">
         <p role="status">Showing {quantity(results.length)} of {quantity(products.length)} products</p>

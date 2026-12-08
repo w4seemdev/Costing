@@ -1,6 +1,5 @@
 import type { DailyReport } from '../../src/engine/types';
 import { states } from './content/states';
-import { reversalStatusCopy } from './content/status';
 import { quantity } from './format';
 import { Icon } from './Icon';
 import { Badge, Button, Card, EmptyState, Table } from './ui';
@@ -60,7 +59,6 @@ export function ReversalView({ report, onBack, onReset }: { report: DailyReport;
           <Button variant="danger" className="screen-only" onClick={onReset}>Reset example</Button>
         </div>
       </div>
-      <p>{reversalStatusCopy}</p>
       <p><bdi>{report.date}</bdi></p>
       <a className="reversal-link" href="#original-report" onClick={(event) => {
         event.preventDefault();

@@ -1,6 +1,4 @@
 import { Fragment, type MouseEvent, type ReactNode } from 'react';
-import type { GlossaryKey } from './content/glossary';
-import { GlossaryTip } from './GlossaryTip';
 import type { ReportFeedback } from './reportFeedback';
 import { reportFieldId } from './reportNumbers';
 import { reportIssueSection, reportSectionId } from './reportPresentation';
@@ -79,38 +77,27 @@ interface ConnectedReportFieldProps {
   path: string;
   label: ReactNode;
   feedback?: readonly ReportFeedback[];
-  helper?: ReactNode;
   suffix?: string | undefined;
-  term?: GlossaryKey | undefined;
   className?: string;
   children: (control: ReportControlProps) => ReactNode;
 }
 
-export function ConnectedReportField({ path, label, feedback = [], helper, suffix, term, className = '', children }: ConnectedReportFieldProps) {
+export function ConnectedReportField({ path, label, feedback = [], suffix, className = '', children }: ConnectedReportFieldProps) {
   const id = reportFieldId(path);
   const labelId = `${id}-label`;
-  const helperId = helper === undefined ? undefined : `${id}-helper`;
   const feedbackId = feedback.length === 0 ? undefined : `${id}-feedback`;
   const control: ReportControlProps = {
     id,
     'aria-labelledby': labelId,
-    'aria-describedby': [helperId, feedbackId].filter(Boolean).join(' ') || undefined,
+    'aria-describedby': feedbackId,
     'aria-invalid': feedback.some(({ input, tone }) => input || tone === 'error') || undefined,
   };
 
-  const field = (
-    <FormField className={term === undefined ? className : ''} label={<span id={labelId}>{label}</span>}
-      helper={helperId && <span id={helperId}>{helper}</span>}
+  return (
+    <FormField className={className} label={<span id={labelId}>{label}</span>}
       feedback={feedbackId && <InlineReportFeedback id={feedbackId} feedback={feedback} />}
       {...(suffix === undefined ? {} : { suffix })}>
       {children(control)}
     </FormField>
-  );
-
-  return term === undefined ? field : (
-    <div className={`report-field-with-tip ${className}`}>
-      {field}
-      <span className="report-field-tip"><GlossaryTip term={term} /></span>
-    </div>
   );
 }

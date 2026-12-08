@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icon } from './Icon';
-import { Badge, Button } from './ui';
-import { Breadcrumb, InfoTip } from './uiControls';
+import { Button } from './ui';
+import { Breadcrumb } from './uiControls';
 
 const navigation = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -14,19 +14,8 @@ const navigation = [
 export type Page = (typeof navigation)[number]['id'];
 export type CatalogSource = 'loading' | 'sample' | 'local';
 
-const sources = {
-  loading: { label: 'Loading product data', description: 'The app is looking for a local product catalog.' },
-  sample: { label: 'Sample data (invented)', description: 'These product records are invented examples used to show how costing works.' },
-  local: { label: 'Local product data', description: 'The product catalog was loaded from the optional file on this computer.' },
-} as const;
-
-export function SourceBadge({ source }: { source: CatalogSource }) {
-  return <Badge tone={source === 'sample' ? 'warning' : 'info'}>{sources[source].label}</Badge>;
-}
-
 interface ShellProps {
   page: Page;
-  source: CatalogSource;
   onNavigate: (page: Page) => void;
   children: ReactNode;
 }
@@ -103,7 +92,7 @@ function MobileNavigation({ page, onNavigate, heading }: NavigationProps & { hea
   );
 }
 
-export function AppShell({ page, source, onNavigate, children }: ShellProps) {
+export function AppShell({ page, onNavigate, children }: ShellProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const previousPage = useRef(page);
 
@@ -123,10 +112,6 @@ export function AppShell({ page, source, onNavigate, children }: ShellProps) {
           <div className="topbar-heading">
             {page === 'product' && <Breadcrumb items={[{ label: 'Standard Costs', onSelect: () => onNavigate('standard') }, { label: 'Product Card' }]} />}
             <h1 ref={heading} tabIndex={-1}>{navigation.find(({ id }) => id === page)?.label}</h1>
-          </div>
-          <div className="topbar-source">
-            <span aria-live="polite"><SourceBadge source={source} /></span>
-            <InfoTip label="the product data source">{sources[source].description}</InfoTip>
           </div>
         </header>
         <main id="workspace" className="erp-content" tabIndex={-1}>{children}</main>

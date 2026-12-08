@@ -5,13 +5,12 @@ import type { StandardCostResult } from '../../src/engine/types';
 import type { conversionVariances, MaterialVarianceResult } from '../../src/engine/variances';
 import { states } from './content/states';
 import type { GlossaryKey } from './content/glossary';
-import { varianceSignCopy } from './content/status';
 import { reportProduct } from './data/sample';
 import { money, percent, quantity, varianceMoney, variancePercent } from './format';
 import { TermHeading, TermLabel } from './GlossaryTip';
 import { NumberInput, type NumberInputs } from './NumberInput';
 import { costVariancePresentation } from './reportPresentation';
-import { Alert, Card, EmptyState, ErrorState, StatCard, Table } from './ui';
+import { Card, EmptyState, ErrorState, StatCard, Table } from './ui';
 
 interface ReportResultsProps {
   complete: boolean;
@@ -40,7 +39,6 @@ function CostComparison({ complete, standard, actual }: Pick<ReportResultsProps,
           detail={variance?.detail} tone={variance?.tone ?? 'neutral'} />
         <StatCard label={<TermLabel term="goodArea">Good production area (m²)</TermLabel>} value={actual ? quantity(actual.goodAreaM2) : unavailable} />
       </dl>
-      {difference !== null && <p>{varianceSignCopy} Figures are rounded for display.</p>}
       {(!actual || !standard) && (
         <div role="status">
           {complete ? <ErrorState heading={states.reportCostUnavailable.title}>{states.reportCostUnavailable.description}</ErrorState>
@@ -65,10 +63,7 @@ function ValueCell({ children }: { children: string }) {
 function VarianceCell({ value, percentage = false }: { value: Decimal | null; percentage?: boolean }) {
   if (value === null) return <ValueCell>{unavailable}</ValueCell>;
   return (
-    <td className="number">
-      <bdi>{percentage ? variancePercent(value) : varianceMoney(value)}</bdi>
-      <small className="variance-direction">{costVariancePresentation(value).detail}</small>
-    </td>
+    <ValueCell>{percentage ? variancePercent(value) : varianceMoney(value)}</ValueCell>
   );
 }
 
@@ -76,7 +71,6 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
   return (
     <Card>
       <h2>Material variances</h2>
-      <p>{varianceSignCopy} Mix variance and yield variance add up to usage variance.</p>
       {material ? (
         <Table label="Material variance table">
           <thead>
@@ -105,7 +99,6 @@ function MaterialVarianceTable({ material }: Pick<ReportResultsProps, 'material'
           </tfoot>
         </Table>
       ) : <EmptyState heading={states.reportMaterialCostsNeeded.title}>{states.reportMaterialCostsNeeded.description}</EmptyState>}
-      {material && <p>Figures are rounded for display.</p>}
     </Card>
   );
 }
@@ -124,10 +117,9 @@ function ConversionVariancePanel({ conversion }: Pick<ReportResultsProps, 'conve
           <VarianceStat term="laborVariance" value={conversion.labor} />
           <VarianceStat term="overheadVariance" value={conversion.overhead} />
           <VarianceStat term="packagingVariance" value={conversion.packaging} />
-          <StatCard label={<TermLabel term="scrapCost" />} value={money(conversion.scrapCost)} detail="Separate cost estimate" />
+          <StatCard label={<TermLabel term="scrapCost" />} value={money(conversion.scrapCost)} />
         </dl>
       ) : <EmptyState heading={states.reportConversionCostsNeeded.title}>{states.reportConversionCostsNeeded.description}</EmptyState>}
-      {conversion && <p>Scrap cost values lost production at standard cost and is shown separately from the cost difference.</p>}
     </Card>
   );
 }
@@ -136,17 +128,12 @@ function MarginPanel({ actual, margin, salePrice, numbers }: Pick<ReportResultsP
   return (
     <Card>
       <h2>Sales margin</h2>
-      <p>Use the sale price to compare margin estimates for this report.</p>
-      <NumberInput label="Sale price (SAR/m²)" term="salePrice" path="salePrice" value={salePrice} numbers={numbers}
-        helper="Enter the selling price per square meter." />
+      <NumberInput label="Sale price (SAR/m²)" path="salePrice" value={salePrice} numbers={numbers} />
       {margin && (
         <dl className="metrics">
           <StatCard label={<TermLabel term="margin">Margin (SAR/m²)</TermLabel>} value={money(margin.margin)} />
           <StatCard label={<TermLabel term="marginPercent">Margin (%)</TermLabel>} value={percent(margin.marginPct)} />
         </dl>
-      )}
-      {actual && !margin && !numbers.issues.salePrice && (
-        <Alert tone="warning" role="status" heading={states.reportMarginUnavailable.title}>{states.reportMarginUnavailable.description}</Alert>
       )}
       {!actual && <EmptyState heading={states.reportMarginCostNeeded.title}>{states.reportMarginCostNeeded.description}</EmptyState>}
     </Card>

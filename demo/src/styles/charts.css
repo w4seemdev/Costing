@@ -6,16 +6,6 @@
   min-inline-size: 0;
 }
 
-.executive-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
 .dashboard-filter-controls, .dashboard-filter-summary {
   display: flex;
   flex-wrap: wrap;
@@ -57,19 +47,6 @@
 
 .filter-chips > .button:enabled:hover { border-color: var(--accent); background: var(--surface-active); }
 .filter-chips > .button:enabled:active { background: var(--accent-dark); color: var(--on-accent); }
-
-.dashboard-insight {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--info-line);
-  border-inline-start: var(--space-1) solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--info-bg);
-  color: var(--info);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
-.dashboard-insight bdi { font-weight: var(--weight-bold); }
 
 .executive-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .executive-metrics .metric {
@@ -223,7 +200,6 @@
   font-size: var(--text-xs);
 }
 
-.chart-note { color: var(--muted); font-size: var(--text-label); }
 .at-a-glance th:first-child { max-inline-size: 22rem; }
 
 .at-a-glance-product.button {

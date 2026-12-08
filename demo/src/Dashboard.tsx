@@ -1,21 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
-import { SourceBadge, type CatalogSource } from './AppShell';
 import type { CostedProduct } from './catalog';
 import { catalogActionCopy } from './content/status';
 import { states } from './content/states';
 import { dashboardModel } from './dashboardModel';
-import { dashboardCategories, dashboardInsight, filterDashboard, paginateDashboard } from './dashboardFilters';
+import { dashboardCategories, filterDashboard, paginateDashboard } from './dashboardFilters';
 import { BridgeChart, CompositionChart, ContributorsChart, RankingChart } from './ExecutiveCharts';
 import { topContributors, varianceBridge } from './executiveModel';
-import { money, percent, quantity, varianceMoney } from './format';
+import { money, quantity } from './format';
 import { TermLabel } from './GlossaryTip';
 import { costVariancePresentation } from './reportPresentation';
 import { sampleDayAnalysis, sampleMaterialName } from './reportAnalysis';
-import { Alert, Button, Card, EmptyState, FormField, SearchInput, Select, StatCard, Table } from './ui';
+import { Button, Card, EmptyState, FormField, SearchInput, Select, StatCard, Table } from './ui';
 
 interface DashboardProps {
   products: readonly CostedProduct[];
-  source: CatalogSource;
   linkedOverhead: boolean;
   onOpenProduct: (index: number) => void;
   onViewAll: () => void;
@@ -24,26 +22,20 @@ interface DashboardProps {
 type Overview = ReturnType<typeof dashboardModel>;
 type SampleDay = ReturnType<typeof sampleDayAnalysis>;
 
-function ProductStats({ model, source }: { model: Overview; source: CatalogSource }) {
-  const badge = <SourceBadge source={source} />;
+function ProductStats({ model }: { model: Overview }) {
   const lowest = model.lowest[0]?.product ?? model.highest[0]?.product;
   const highest = model.highest[0]?.product;
   const spread = model.minimum && model.maximum ? model.maximum.minus(model.minimum) : null;
-  const relative = spread && model.minimum?.gt(0) ? spread.div(model.minimum) : null;
   const amount = (value: Overview['average']) => value === null ? '—' : money(value);
   return (
     <>
-      <StatCard label={<TermLabel term="productsAnalyzed" />} value={quantity(model.costedCount)} detail="products"
-        caption="Products with a calculated standard cost." source={badge} />
-      <StatCard label={<TermLabel term="averageStandardCost">Average standard cost per m²</TermLabel>} value={amount(model.average)} detail="SAR/m²"
-        caption="Simple average across products with a cost. Each product counts equally." source={badge} />
+      <StatCard label={<TermLabel term="productsAnalyzed" />} value={quantity(model.costedCount)} detail="products" />
+      <StatCard label={<TermLabel term="averageStandardCost">Average standard cost per m²</TermLabel>} value={amount(model.average)} detail="SAR/m²" />
       <StatCard label={<TermLabel term="lowestCostProduct" />} value={amount(model.minimum)} detail="SAR/m²"
-        caption={lowest ? <bdi>{lowest.label}</bdi> : 'A calculated cost is needed.'} source={badge} />
+        {...(lowest ? { caption: <bdi>{lowest.label}</bdi> } : {})} />
       <StatCard label={<TermLabel term="highestCostProduct" />} value={amount(model.maximum)} detail="SAR/m²"
-        caption={highest ? <bdi>{highest.label}</bdi> : 'A calculated cost is needed.'} source={badge} />
-      <StatCard label={<TermLabel term="costSpread" />} value={amount(spread)} detail="SAR/m²"
-        caption={relative === null ? 'Highest minus lowest. The percent needs a positive lowest cost.' : `${percent(relative)} of the lowest cost.`}
-        source={badge} />
+        {...(highest ? { caption: <bdi>{highest.label}</bdi> } : {})} />
+      <StatCard label={<TermLabel term="costSpread" />} value={amount(spread)} detail="SAR/m²" />
     </>
   );
 }
@@ -55,9 +47,7 @@ function SampleDayStat({ day }: { day: SampleDay }) {
   const direction = difference && costVariancePresentation(difference);
   return (
     <StatCard label={<TermLabel term="sampleDayResult" />} value={actual === null ? '—' : money(actual)} detail="SAR/m² actual"
-      {...(direction ? { tone: direction.tone } : {})}
-      caption={difference && standard && direction ? `Standard ${money(standard)} SAR/m². ${varianceMoney(difference)} ${direction.detail.toLowerCase()}.` : 'Open Daily Report to review the sample day.'}
-      source={<SourceBadge source="sample" />} />
+      {...(direction ? { tone: direction.tone } : {})} />
   );
 }
 
@@ -93,14 +83,14 @@ function DashboardPagination({ page, pageCount, setPage }: { page: number; pageC
   );
 }
 
-function AtAGlance({ products, source, onOpenProduct, onViewAll, hasFilters }: Pick<DashboardProps,
-  'products' | 'source' | 'onOpenProduct' | 'onViewAll'> & { hasFilters: boolean }) {
+function AtAGlance({ products, onOpenProduct, onViewAll, hasFilters }: Pick<DashboardProps,
+  'products' | 'onOpenProduct' | 'onViewAll'> & { hasFilters: boolean }) {
   const [page, setPage] = useState(1);
   const batch = paginateDashboard(products, page);
   const empty = hasFilters ? states.dashboardFilterEmpty : states.catalogEmpty;
   return (
     <Card className="at-a-glance">
-      <div className="chart-heading"><h2>Products at a glance</h2><SourceBadge source={source} /></div>
+      <div className="chart-heading"><h2>Products at a glance</h2></div>
       {products.length === 0 ? <EmptyState heading={empty.title}>{empty.description}</EmptyState> : (
         <Table label="Products at a glance" density="compact">
           <thead>
@@ -173,7 +163,7 @@ function DashboardFilters({ query, category, categories, count, onQuery, onCateg
   );
 }
 
-export function Dashboard({ products, source, linkedOverhead, onOpenProduct, onViewAll }: DashboardProps) {
+export function Dashboard({ products, linkedOverhead, onOpenProduct, onViewAll }: DashboardProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const categories = useMemo(() => dashboardCategories(products), [products]);
@@ -181,31 +171,21 @@ export function Dashboard({ products, source, linkedOverhead, onOpenProduct, onV
   const filtered = useMemo(() => filterDashboard(products, query, selectedCategory), [products, query, selectedCategory]);
   const model = useMemo(() => dashboardModel(filtered), [filtered]);
   const day = useMemo(() => sampleDayAnalysis(linkedOverhead), [linkedOverhead]);
-  const insight = dashboardInsight(model.highest[0], model.average);
   return (
     <div className="executive-dashboard screen-stack">
-      <div className="executive-intro">
-        <h2>Production cost overview</h2>
-        <p>Compare standard product costs and see how the invented production day performed.</p>
-        <SourceBadge source={source} />
-      </div>
       <DashboardFilters query={query} category={selectedCategory} categories={categories} count={filtered.length}
         onQuery={setQuery} onCategory={setCategory} />
       <dl className="metrics executive-metrics" aria-label="Key cost figures">
-        <ProductStats model={model} source={source} />
+        <ProductStats model={model} />
         <SampleDayStat day={day} />
       </dl>
-      {insight && <p className="dashboard-insight"><bdi>{insight.name}</bdi> has the highest standard cost at {insight.price} SAR/m². {insight.comparison}</p>}
-      {model.costedCount < filtered.length && (
-        <Alert tone="warning" heading={states.dashboardPartialCosts.title}>{states.dashboardPartialCosts.description}</Alert>
-      )}
       <div className="executive-grid">
-        <RankingChart products={filtered} maximum={model.maximum} source={source} onOpen={onOpenProduct} />
-        <CompositionChart products={filtered} source={source} onOpen={onOpenProduct} />
+        <RankingChart products={filtered} maximum={model.maximum} onOpen={onOpenProduct} />
+        <CompositionChart products={filtered} onOpen={onOpenProduct} />
       </div>
       <SampleDayCharts day={day} />
       <AtAGlance key={JSON.stringify([query.trim(), selectedCategory])} products={filtered}
-        source={source} onOpenProduct={onOpenProduct} onViewAll={onViewAll} hasFilters={Boolean(query.trim() || selectedCategory)} />
+        onOpenProduct={onOpenProduct} onViewAll={onViewAll} hasFilters={Boolean(query.trim() || selectedCategory)} />
     </div>
   );
 }

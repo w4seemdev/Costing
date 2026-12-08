@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { costProduct, type CostedProduct } from '../demo/src/catalog';
-import { dashboardCategories, dashboardInsight, filterDashboard, paginateDashboard } from '../demo/src/dashboardFilters';
-import { dec } from '../src/engine/money';
+import { dashboardCategories, filterDashboard, paginateDashboard } from '../demo/src/dashboardFilters';
 import type { MixProduct } from '../src/import/mixFixture';
 
 const sample: MixProduct = {
@@ -67,38 +66,5 @@ describe('paginateDashboard', () => {
     expect(paginateDashboard(rows, -5).page).toBe(1);
     expect(paginateDashboard(rows, NaN).page).toBe(1);
     expect(paginateDashboard(rows, 2.9).page).toBe(2);
-  });
-});
-
-describe('dashboardInsight', () => {
-  it('gives no insight when a product cost or comparison basis is unavailable', () => {
-    const product = entry(0, longName, 'A', 'Pavers');
-
-    expect(dashboardInsight(undefined, dec(5))).toBeNull();
-    expect(dashboardInsight({ ...product, cost: null }, dec(5))).toBeNull();
-    expect(dashboardInsight(product, null)).toBeNull();
-  });
-
-  it('rounds price and percent comparison from Decimal and preserves the full name', () => {
-    const product = entry(0, longName, 'A', 'Pavers');
-    const highest = { ...product, cost: { ...zeroCost, totalCost: dec(1).plus('0.00499999999999999') } };
-
-    expect(dashboardInsight(highest, dec(1))).toEqual({ name: longName, price: '1.00', comparison: 'That is 0.50% above the simple average.' });
-  });
-
-  it('handles an equal or zero average without a percent division', () => {
-    const product = entry(0, longName, 'A', 'Pavers');
-    const highest = { ...product, cost: { ...zeroCost, totalCost: dec(2) } };
-
-    expect(dashboardInsight(highest, dec(2))?.comparison).toBe('That equals the simple average.');
-    expect(dashboardInsight(highest, dec(0))?.comparison).toBe('The simple average is zero.');
-  });
-
-  it('shows small nonzero or below-average comparisons without a misleading sign', () => {
-    const product = entry(0, longName, 'A', 'Pavers');
-    const highest = { ...product, cost: { ...zeroCost, totalCost: dec(2) } };
-
-    expect(dashboardInsight(highest, dec(2).plus('0.000001'))?.comparison).toBe('That is less than 0.01% below the simple average.');
-    expect(dashboardInsight(highest, dec(4))?.comparison).toBe('That is 50.00% below the simple average.');
   });
 });

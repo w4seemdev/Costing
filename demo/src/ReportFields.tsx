@@ -42,20 +42,16 @@ function ProductionFields({ report, setReport, disabled, feedback, numbers }: Fi
   return (
     <ReportFieldset section="production" disabled={disabled} feedback={feedback}>
       <div className="field-grid">
-        <ConnectedReportField path="date" label="Report date" helper="Use the production date to match material prices."
+        <ConnectedReportField path="date" label="Report date"
           feedback={feedbackForField(feedback, 'date')}>
           {(control) => <input {...control} type="date" value={report.date}
             onInput={(event) => updateReport({ date: event.currentTarget.value })}
             onChange={(event) => updateReport({ date: event.currentTarget.value })} />}
         </ConnectedReportField>
-        <NumberInput label="Plates produced" path="plates" value={report.plates} numbers={numbers} term="plate"
-          helper="Enter the whole number of plates produced for this product." />
-        <NumberInput label="Area per plate (m²)" path="areaPerPlateM2" value={report.areaPerPlateM2} numbers={numbers}
-          helper="Enter the production area on a single plate." />
-        <NumberInput label="Total plates for the day" path="dayTotalPlates" value={report.dayTotalPlates} numbers={numbers}
-          helper="Include plates for every product in the daily total." />
-        <NumberInput label="Declared area (m²), optional" path="declaredAreaM2" value={report.declaredAreaM2} numbers={numbers}
-          helper="Use this only to compare with an area you recorded separately." />
+        <NumberInput label="Plates produced" path="plates" value={report.plates} numbers={numbers} />
+        <NumberInput label="Area per plate (m²)" path="areaPerPlateM2" value={report.areaPerPlateM2} numbers={numbers} />
+        <NumberInput label="Total plates for the day" path="dayTotalPlates" value={report.dayTotalPlates} numbers={numbers} />
+        <NumberInput label="Declared area (m²), optional" path="declaredAreaM2" value={report.declaredAreaM2} numbers={numbers} />
       </div>
       <ConnectedReportField path="notes" label="Report notes">
         {(control) => <textarea {...control} dir="auto" rows={2} value={report.notes}
@@ -87,9 +83,8 @@ function MaterialFields({ report, setReport, disabled, feedback, numbers }: Fiel
               onChange={(event) => updateMaterial(index, { material: event.currentTarget.value })} />}
           </ConnectedReportField>
           <NumberInput label={rowLabel('Quantity (kg)', index, material)} path={`materials[${index}].kg`}
-            value={kg} numbers={numbers} helper="Enter the kilograms used. Enter zero if none was used." />
+            value={kg} numbers={numbers} />
           <ConnectedReportField path={`materials[${index}].comment`} label={rowLabel('Comment', index, material)} className="field-wide"
-            helper="Explain any material usage difference flagged by validation."
             feedback={feedbackForField(feedback, `materials[${index}].comment`)}>
             {(control) => <input {...control} dir="auto" value={comment ?? ''}
               onChange={(event) => updateMaterial(index, { comment: event.currentTarget.value })} />}
@@ -97,7 +92,7 @@ function MaterialFields({ report, setReport, disabled, feedback, numbers }: Fiel
         </div>
       ))}
       <NumberInput label="Declared material total (kg), optional" path="declaredMaterialKgTotal"
-        value={report.declaredMaterialKgTotal} numbers={numbers} helper="Enter this total only if it was recorded separately." />
+        value={report.declaredMaterialKgTotal} numbers={numbers} />
     </ReportFieldset>
   );
 }
@@ -115,7 +110,6 @@ function ScrapFields({ report, setReport, disabled, feedback, numbers }: FieldGr
       {report.scrap.map(({ qty, unit, reason }, index) => (
         <div className="field-grid" key={index}>
           <NumberInput label={rowLabel('Scrap quantity', index)} path={`scrap[${index}].qty`} value={qty} numbers={numbers}
-            term="scrap" helper="Enter the amount in the selected scrap unit."
             {...(unit === null ? {} : { suffix: unit === 'plate' ? 'plates' : 'm²' })} />
           <ConnectedReportField path={`scrap[${index}].unit`} label={rowLabel('Scrap unit', index)}
             feedback={feedbackForField(feedback, `scrap[${index}].unit`)}>
@@ -144,10 +138,8 @@ function DowntimeFields({ report, disabled, feedback, numbers }: FieldGroupProps
   return (
     <ReportFieldset section="downtime" disabled={disabled} feedback={feedback}>
       <div className="field-grid">
-        <NumberInput label="Shift length (min)" path="shiftMin" value={report.shiftMin} numbers={numbers}
-          helper="Enter the full duration of the production shift." />
-        <NumberInput label="Downtime (min)" path="downtimeMin" value={report.downtimeMin} numbers={numbers}
-          term="downtime" helper="Enter the minutes production stopped. Enter zero if there were no stops." />
+        <NumberInput label="Shift length (min)" path="shiftMin" value={report.shiftMin} numbers={numbers} />
+        <NumberInput label="Downtime (min)" path="downtimeMin" value={report.downtimeMin} numbers={numbers} />
       </div>
     </ReportFieldset>
   );

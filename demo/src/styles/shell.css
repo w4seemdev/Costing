@@ -90,7 +90,7 @@
 
 .erp-topbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2) var(--space-3);
   min-block-size: var(--topbar-height);
@@ -101,7 +101,6 @@
 }
 
 .topbar-heading { min-inline-size: 0; overflow-wrap: anywhere; }
-.topbar-source { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 
 .erp-content {
   display: grid;
@@ -186,11 +185,7 @@
   }
   .erp-sidebar { display: none; }
   .mobile-navigation { display: block; }
-  .erp-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .erp-topbar { grid-template-columns: auto minmax(0, 1fr); }
   .erp-content { gap: var(--space-3); padding-block-start: var(--space-4); }
 }
 
-@media (max-width: 31rem) {
-  .erp-topbar { grid-template-columns: auto minmax(0, 1fr); }
-  .topbar-source { grid-column: 2; }
-}

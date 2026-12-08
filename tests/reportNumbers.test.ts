@@ -24,8 +24,8 @@ describe('parseReportNumber', () => {
     expect(parseReportNumber(' ', 'nonnegative')).toMatchObject({ kind: 'invalid' });
   });
 
-  it('warns and rejects numbers above the maximum', () => {
-    expect(parseReportNumber('1,000,000,001', 'nonnegative')).toMatchObject({ kind: 'invalid', issue: { tone: 'warning' } });
+  it('rejects numbers above the maximum as an error', () => {
+    expect(parseReportNumber('1,000,000,001', 'nonnegative')).toMatchObject({ kind: 'invalid', issue: { tone: 'error' } });
   });
 
   it('requires positive values in area, shift, and sale inputs and whole production counts', () => {

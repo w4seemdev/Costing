@@ -53,7 +53,7 @@ function bridgeInput(standardPerM2: number, actualPerM2: number, area: number) {
 }
 
 describe('varianceBridge', () => {
-  it('bridges the cost gap using mix and yield once and reports scrap separately', () => {
+  it('bridges the cost gap using mix and yield once', () => {
     const result = varianceBridge(bridgeInput(10, 13, 10));
 
     expect(result.rows.map(({ id, kind, value, before, after }) => [id, kind, value.toNumber(), before.toNumber(), after.toNumber()]))
@@ -64,7 +64,6 @@ describe('varianceBridge', () => {
       ]);
     expect(result.minimum.toNumber()).toBe(0);
     expect(result.maximum.toNumber()).toBe(14);
-    expect(result.scrapPerM2.toNumber()).toBe(2);
   });
 
   it('adds an unexplained residual so the changes reconcile to the actual cost', () => {
@@ -100,7 +99,6 @@ describe('varianceBridge', () => {
     const result = varianceBridge(bridgeInput(0, 0, 0));
 
     expect(result.rows.every(({ offsetPct, widthPct, value }) => offsetPct === 0 && widthPct === 0 && value.isZero())).toBe(true);
-    expect(result.scrapPerM2.toNumber()).toBe(0);
   });
 });
 
