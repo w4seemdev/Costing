@@ -47,12 +47,18 @@ function useOpenTooltip(
     const layout = new ResizeObserver(updatePosition);
     layout.observe(trigger);
     layout.observe(content);
+    // Close once the trigger is scrolled out of view (page or a scroll container such as a table).
+    const visibility = new IntersectionObserver((entries) => {
+      if (entries.at(-1)?.isIntersecting === false) dismiss();
+    });
+    visibility.observe(trigger);
     document.addEventListener('keydown', keyDown);
     document.addEventListener('pointerdown', pointerDown, true);
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
     return () => {
       layout.disconnect();
+      visibility.disconnect();
       document.removeEventListener('keydown', keyDown);
       document.removeEventListener('pointerdown', pointerDown, true);
       window.removeEventListener('resize', updatePosition);
